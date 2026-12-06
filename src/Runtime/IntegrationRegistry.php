@@ -184,8 +184,8 @@ final class IntegrationRegistry
 
     /**
      * Register a callback that receives every contact form submission. It runs
-     * alongside the configured email and webhook rather than replacing them,
-     * so "callback only" is simply a form with neither configured.
+     * alongside the configured email rather than replacing it, so "callback
+     * only" is simply a form with no recipients configured.
      *
      * A class-string is resolved through the container and invoked, so an
      * invokable class with constructor dependencies works as well as a closure.

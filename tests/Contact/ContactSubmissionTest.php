@@ -1,14 +1,10 @@
 <?php
 
-use Illuminate\Http\Client\Request as ClientRequest;
-use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Event;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 use STS\Docent\Contact\ContactSubmission;
 use STS\Docent\Contact\Events\ContactSubmitted;
-use STS\Docent\Contact\Jobs\SendContactWebhook;
 use STS\Docent\Contact\Mail\ContactSubmissionMail;
 use STS\Docent\Facades\Docent;
 
@@ -168,45 +164,21 @@ it('still reports success when one of several destinations fails', function () {
     Mail::assertSentCount(1);
 });
 
-it('posts a signed webhook', function () {
-    Http::fake(['hooks.acme.test/*' => Http::response(['ok' => true])]);
-    config([
-        'docent.contact.mail.to' => false,
-        'docent.contact.webhook.url' => 'https://hooks.acme.test/docent',
-        'docent.contact.webhook.secret' => 'shh',
-    ]);
-
-    $this->postJson('/docs/_contact', $this->contactPayload())->assertOk();
-
-    Http::assertSent(function (ClientRequest $request) {
-        $expected = 'sha256='.hash_hmac('sha256', $request->header('X-Docent-Timestamp')[0].'.'.$request->body(), 'shh');
-        $data = $request->data();
-
-        return $request->url() === 'https://hooks.acme.test/docent'
-            && $request->header('X-Docent-Signature')[0] === $expected
-            && $data['event'] === 'contact.submitted'
-            && $data['data']['email'] === 'ada@example.test'
-            && $data['data']['site'] === 'docs'
-            && is_string($data['data']['id']);
-    });
-});
-
-it('treats a webhook error as a failed destination', function () {
-    Http::fake(['hooks.acme.test/*' => Http::response('nope', 500)]);
-    config(['docent.contact.mail.to' => false, 'docent.contact.webhook.url' => 'https://hooks.acme.test/docent']);
-
-    $this->postJson('/docs/_contact', $this->contactPayload())->assertStatus(503);
-});
-
-it('queues email and the webhook when asked', function () {
-    Bus::fake([SendContactWebhook::class]);
-    config(['docent.contact.queue' => true, 'docent.contact.webhook.url' => 'https://hooks.acme.test/docent']);
+it('queues email when asked', function () {
+    config(['docent.contact.mail.queue' => true]);
 
     $this->postJson('/docs/_contact', $this->contactPayload())->assertOk();
 
     Mail::assertQueued(ContactSubmissionMail::class);
-    Bus::assertDispatched(SendContactWebhook::class, fn (SendContactWebhook $job) => $job->site === 'docs'
-        && ! array_key_exists('ip', $job->submission));
+    Mail::assertNotSent(ContactSubmissionMail::class);
+});
+
+it('answers with the site’s own confirmation message', function () {
+    config(['docent.contact.sent_message' => 'Thanks! We reply within one business day.']);
+
+    $this->postJson('/docs/_contact', $this->contactPayload())
+        ->assertOk()
+        ->assertJson(['message' => 'Thanks! We reply within one business day.']);
 });
 
 it('throttles repeated submissions', function () {

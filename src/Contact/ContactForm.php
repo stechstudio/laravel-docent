@@ -9,7 +9,6 @@ use Closure;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Mail;
@@ -19,7 +18,6 @@ use LogicException;
 use STS\Docent\Contact\Captcha\CaptchaProvider;
 use STS\Docent\Contact\Captcha\SiteverifyCaptcha;
 use STS\Docent\Contact\Events\ContactSubmitted;
-use STS\Docent\Contact\Jobs\SendContactWebhook;
 use STS\Docent\Contact\Mail\ContactSubmissionMail;
 use STS\Docent\Runtime\DocumentationMode;
 use STS\Docent\Runtime\IntegrationRegistry;
@@ -30,7 +28,7 @@ use STS\Docent\Sites\SiteConfig;
  * and where a submission goes.
  *
  * A submission goes to every configured destination — `Docent::contact()`
- * callbacks, email, and the webhook — then fires `ContactSubmitted`. Each
+ * callbacks and email — then fires `ContactSubmitted`. Each
  * runs on its own, so one failing does not stop the others, and the visitor
  * is told it was sent when at least one destination succeeded. Failures
  * still reach exception reporting.
@@ -119,6 +117,22 @@ final class ContactForm
         }
 
         throw new InvalidArgumentException("Unknown Docent contact captcha driver [{$driver}]. Use none, turnstile, hcaptcha, recaptcha, or a class implementing ".CaptchaProvider::class.'.');
+    }
+
+    /**
+     * One of the strings a site may set in config — `title`, `description`, or
+     * `sent_message` — falling back to the language file. Config values go
+     * through __(), so a translation key works as well as plain text.
+     */
+    public function text(string $key): string
+    {
+        $configured = $this->config->get('contact.'.$key);
+
+        if (is_string($configured) && trim($configured) !== '') {
+            return __($configured);
+        }
+
+        return __('docent::ui.contact.'.($key === 'sent_message' ? 'sent' : $key));
     }
 
     public function honeypot(): bool
@@ -294,13 +308,8 @@ final class ContactForm
             };
         }
 
-        if ($this->webhookUrl() !== null) {
-            $job = new SendContactWebhook($this->config->key, $submission->toArray());
-            $destinations[] = fn (): mixed => $this->queued() ? Bus::dispatch($job) : Bus::dispatchSync($job);
-        }
-
         if ($destinations === []) {
-            throw new LogicException("The Docent contact form for site [{$this->config->key}] has nowhere to send submissions. Set contact.mail.to or contact.webhook.url, or register a handler with Docent::contact().");
+            throw new LogicException("The Docent contact form for site [{$this->config->key}] has nowhere to send submissions. Set contact.mail.to, or register a handler with Docent::contact().");
         }
 
         $delivered = false;
@@ -318,8 +327,8 @@ final class ContactForm
     }
 
     /**
-     * Each destination is somebody else's system — a mail server, a webhook
-     * receiver, host code — so one failing must not cost the visitor the
+     * Each destination is somebody else's system — a mail server, host code
+     * — so one failing must not cost the visitor the
      * others. rescue() reports what it catches.
      *
      * @param  Closure(): mixed  $destination
@@ -386,16 +395,9 @@ final class ContactForm
         )));
     }
 
-    private function webhookUrl(): ?string
-    {
-        $url = $this->config->get('contact.webhook.url');
-
-        return is_string($url) && $url !== '' ? $url : null;
-    }
-
     private function queued(): bool
     {
-        return (bool) $this->config->get('contact.queue', false);
+        return (bool) $this->config->get('contact.mail.queue', false);
     }
 
     /** @param list<string> $recipients */

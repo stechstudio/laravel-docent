@@ -14,7 +14,7 @@
             <span class="pointer-fine:hidden absolute left-1/2 top-1/2 size-[max(100%,3rem)] -translate-1/2" aria-hidden="true"></span>
             <span class="[&_svg]:size-4" aria-hidden="true">{!! \STS\Docent\Support\Icon::svg('arrow-left') !!}</span>
         </button>
-        <h2 id="docent-contact-title" class="min-w-0 flex-1 truncate text-base font-semibold text-slate-950 dark:text-white sm:text-sm">{{ __('docent::ui.contact.title') }}</h2>
+        <h2 id="docent-contact-title" class="min-w-0 flex-1 truncate text-base font-semibold text-slate-950 dark:text-white sm:text-sm">{{ $docent->contactForm()->text('title') }}</h2>
         <button type="button" data-docent-widget-close aria-label="{{ __('docent::ui.widget.close_help') }}" class="inline-flex size-10 shrink-0 items-center justify-center rounded-xl text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white">
             <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
         </button>

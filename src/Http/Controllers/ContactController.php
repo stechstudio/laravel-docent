@@ -87,7 +87,7 @@ final class ContactController
 
     private function sent(): JsonResponse
     {
-        return response()->json(['message' => __('docent::ui.contact.sent')]);
+        return response()->json(['message' => $this->form->text('sent_message')]);
     }
 
     private function throttleKey(Request $request): string

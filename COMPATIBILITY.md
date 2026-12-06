@@ -35,10 +35,9 @@ is internal and may change at any time.
 - **The `DocumentationComponent` contract** for custom content components.
 - **The contact form's extension points**: the `ContactSubmission` object
   handed to `Docent::contact()` callbacks (its public properties, `field()`,
-  and `toArray()`), the `ContactSubmitted` event, the `CaptchaProvider`
-  contract (namespace `STS\Docent\Contact`), and the webhook's JSON body and
-  `X-Docent-Timestamp` / `X-Docent-Signature` headers. New keys may be added to
-  the webhook body.
+  and `toArray()`; new keys may be added to its array), the
+  `ContactSubmitted` event, and the `CaptchaProvider` contract (namespace
+  `STS\Docent\Contact`).
 - **Publishable templates under the `docent-views` tag** (the layout, page,
   landing, and widget templates) and the view-data payload the layout receives.
 - **Publishable language keys** (`docent-lang`) and the `<x-docent::widget>`

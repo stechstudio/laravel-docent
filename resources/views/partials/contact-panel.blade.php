@@ -19,8 +19,8 @@
                 {!! \STS\Docent\Support\Icon::svg('envelope') !!}
             </span>
             <div class="min-w-0 flex-1">
-                <h2 id="docent-contact-title" class="text-base font-semibold text-slate-950 dark:text-white">{{ __('docent::ui.contact.title') }}</h2>
-                <p class="mt-0.5 text-pretty text-sm leading-5 text-slate-500 dark:text-slate-400">{{ __('docent::ui.contact.description') }}</p>
+                <h2 id="docent-contact-title" class="text-base font-semibold text-slate-950 dark:text-white">{{ $docent->contactForm()->text('title') }}</h2>
+                <p class="mt-0.5 text-pretty text-sm leading-5 text-slate-500 dark:text-slate-400">{{ $docent->contactForm()->text('description') }}</p>
             </div>
             <button type="button" @click="close()" aria-label="{{ __('docent::ui.contact.close') }}"
                     class="relative -mr-1.5 inline-flex size-9 shrink-0 items-center justify-center rounded-md text-slate-500 hover:bg-slate-950/5 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--docent-accent)] dark:text-slate-400 dark:hover:bg-white/10 dark:hover:text-white">

@@ -1,6 +1,7 @@
 <?php
 
 use STS\Docent\Contact\ContactForm;
+use STS\Docent\Facades\Docent;
 use STS\Docent\Runtime\DocumentationMode;
 
 it('adds a contact button and panel to the docs', function () {
@@ -67,4 +68,30 @@ it('is not offered to a share-link reader', function () {
     app(DocumentationMode::class)->enableShare(time() + 86400);
 
     expect(app(ContactForm::class)->enabled())->toBeFalse();
+});
+
+it('uses a site’s own title and description', function () {
+    config(['docent.contact.title' => 'Talk to a human', 'docent.contact.description' => 'We answer within a day.']);
+
+    $this->get('/docs/welcome')
+        ->assertSee('aria-label="Talk to a human"', false)
+        ->assertSee('Talk to a human</h2>', false)
+        ->assertSee('We answer within a day.')
+        ->assertDontSee(__('docent::ui.contact.description'));
+});
+
+it('lets each site set its own text', function () {
+    config([
+        'docent.contact.title' => 'Contact us',
+        'docent.sites.admin' => [
+            'name' => 'Admin Docs',
+            'route' => ['prefix' => 'admin/docs', 'middleware' => ['web']],
+            'filesystem' => ['path' => dirname(__DIR__).'/fixtures/docs'],
+            'contact' => ['title' => 'Ask the platform team'],
+        ],
+    ]);
+
+    expect(Docent::site('docs')->contactForm()->text('title'))->toBe('Contact us')
+        ->and(Docent::site('admin')->contactForm()->text('title'))->toBe('Ask the platform team')
+        ->and(Docent::site('admin')->contactForm()->text('sent_message'))->toBe(__('docent::ui.contact.sent'));
 });

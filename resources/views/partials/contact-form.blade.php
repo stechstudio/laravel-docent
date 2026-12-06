@@ -17,7 +17,7 @@
     <div class="docent-scroll min-h-0 flex-1 overflow-y-auto">
         <div class="flex flex-col {{ $contactWidget ? 'gap-4 px-4 py-5' : 'gap-5 px-5 py-6 sm:px-6' }}">
             @if($contactWidget)
-                <p class="text-pretty text-sm leading-6 text-slate-500 dark:text-slate-400">{{ __('docent::ui.contact.description') }}</p>
+                <p class="text-pretty text-sm leading-6 text-slate-500 dark:text-slate-400">{{ $docent->contactForm()->text('description') }}</p>
             @endif
 
             @if($contactIdentity)

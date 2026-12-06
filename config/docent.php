@@ -284,9 +284,10 @@ return [
     |
     | An optional contact form, reached from a button in the docs top bar and
     | the help widget's header. A submission goes to every destination you
-    | set up: the email recipients, the webhook, and any `Docent::contact()`
-    | callback registered in a service provider. Set up at least one. The
-    | `ContactSubmitted` event fires as well.
+    | set up: the email recipients and any `Docent::contact()` callback
+    | registered in a service provider. Set up at least one. To post to a
+    | help desk or chat tool, do it from a callback. The `ContactSubmitted`
+    | event fires as well.
     |
     | A signed-in reader is not asked for a name or email; the form replies to
     | the account's own address. Every submission records the docs page it was
@@ -300,26 +301,24 @@ return [
     'contact' => [
         'enabled' => false,
 
+        // The panel's title (also the button's label), the line under it,
+        // and the confirmation after sending. Null uses the language file
+        // (`docent::ui.contact.*`), which is also the place to change every
+        // other string in the form. A translation key works here too.
+        'title' => null,
+        'description' => null,
+        'sent_message' => null,
+
         // One address, a comma-separated string, or a list. Reply-To is set to
         // the visitor. The subject is the prefix (default "[Site name]") plus
-        // what the visitor typed.
+        // what the visitor typed. With `queue`, email goes through your queue
+        // instead of during the request; without it, the visitor sees an error
+        // if every destination fails, and keeps what they typed.
         'mail' => [
             'to' => env('DOCENT_CONTACT_TO'),
             'subject_prefix' => null,
+            'queue' => false,
         ],
-
-        // POSTs {"event": "contact.submitted", "data": {...}} as JSON. With a
-        // secret, requests carry X-Docent-Timestamp and X-Docent-Signature
-        // (sha256= HMAC of "{timestamp}.{body}") so the receiver can check them.
-        'webhook' => [
-            'url' => env('DOCENT_CONTACT_WEBHOOK_URL'),
-            'secret' => env('DOCENT_CONTACT_WEBHOOK_SECRET'),
-        ],
-
-        // Send email and the webhook through the queue instead of during the
-        // request. Without it, the visitor sees an error if every destination
-        // fails, and keeps what they typed.
-        'queue' => false,
 
         // none, turnstile, hcaptcha, recaptcha (v2 checkbox), or the class
         // name of your own STS\Docent\Contact\Captcha\CaptchaProvider. The

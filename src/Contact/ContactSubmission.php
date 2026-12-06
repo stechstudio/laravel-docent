@@ -12,9 +12,10 @@ use Illuminate\Contracts\Auth\Authenticatable;
  * the `ContactSubmitted` event.
  *
  * Everything here came from the visitor except `id`, `site`, `user`, `ip`,
- * and `submittedAt`. The `id` is unique per submission, so a receiver can
- * ignore a webhook retry it has already seen. The page and host URLs are
- * what the browser reported, so treat them as hints, not facts.
+ * and `submittedAt`. The `id` is unique per submission, so a callback that
+ * forwards it elsewhere can give a receiver something to deduplicate on. The
+ * page and host URLs are what the browser reported, so treat them as hints,
+ * not facts.
  */
 final class ContactSubmission
 {
@@ -49,8 +50,8 @@ final class ContactSubmission
     }
 
     /**
-     * The submission as plain data: what the webhook posts and the email
-     * renders. The signed-in user appears only as an identifier, and the IP
+     * The submission as plain data: what the email renders, and a ready-made
+     * payload for a callback that posts it to another system. The signed-in user appears only as an identifier, and the IP
      * address is left out; read both from the object in a callback.
      *
      * @return array{

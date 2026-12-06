@@ -57,7 +57,7 @@
     </div>
 @endif
 @if($contactEnabled ?? false)
-    <button type="button" @click="$dispatch('docent:contact-open')" aria-label="{{ __('docent::ui.contact.open') }}" title="{{ __('docent::ui.contact.open') }}" data-docent-contact-button
+    <button type="button" @click="$dispatch('docent:contact-open')" aria-label="{{ $docent->contactForm()->text('title') }}" title="{{ $docent->contactForm()->text('title') }}" data-docent-contact-button
             class="relative inline-flex size-9 items-center justify-center rounded-md text-slate-500 hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--docent-accent)] dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white">
         <span class="pointer-fine:hidden absolute left-1/2 top-1/2 size-[max(100%,3rem)] -translate-1/2" aria-hidden="true"></span>
         <span class="shrink-0 [&_svg]:size-[18px]" aria-hidden="true">{!! \STS\Docent\Support\Icon::svg('envelope') !!}</span>

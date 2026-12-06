@@ -92,7 +92,6 @@ return [
         'sign_in' => 'Sign in to read the full documentation',
     ],
     'contact' => [
-        'open' => 'Contact support',
         'title' => 'Contact support',
         'description' => 'Tell us what you need and we’ll reply by email.',
         'close' => 'Close',

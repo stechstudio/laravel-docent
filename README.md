@@ -381,16 +381,15 @@ widget. A half-written message survives a reload until it is sent.
 A submission goes to every destination you set up, and you need at least one:
 
 - **Email.** `mail.to` takes one address, a comma-separated string, or a list.
-  Reply-To is the visitor, so answering is one click.
-- **Webhook.** `webhook.url` receives `{"event": "contact.submitted", "data":
-  {...}}` as JSON. With `webhook.secret`, each request carries
-  `X-Docent-Timestamp` and `X-Docent-Signature`, which is `sha256=` plus the
-  HMAC-SHA256 of `"{timestamp}.{body}"`. Each submission has an `id`, so you
-  can ignore a retry you've already seen.
+  Reply-To is the visitor, so answering is one click. Set `mail.queue` to
+  `true` to send it through your queue.
 - **Your own code.** Register a callback in a service provider. It runs
-  alongside email and the webhook, not instead of them.
+  alongside email, not instead of it. This is also how you post to a help
+  desk, a chat tool, or any other webhook; `toArray()` gives you a ready
+  payload, and its `id` lets the receiver ignore a retry it has already seen.
 
 ```php
+use Illuminate\Support\Facades\Http;
 use STS\Docent\Contact\ContactSubmission;
 use STS\Docent\Facades\Docent;
 
@@ -403,6 +402,11 @@ Docent::contact(function (ContactSubmission $submission) {
         user: $submission->user,
     );
 });
+
+Docent::contact(fn (ContactSubmission $submission) => Http::post(
+    config('services.helpdesk.webhook'),
+    $submission->toArray(),
+)->throw());
 ```
 
 `Docent::site('admin')->contact(...)` limits a callback to one site. The
@@ -413,12 +417,12 @@ debugging tool, so it proves nothing about the message reaching a person.
 Each destination runs on its own. When one fails, Docent reports the exception
 and still tells the visitor the message was sent if another destination
 worked. When all of them fail, the visitor sees an error and keeps what they
-typed. Set `queue` to `true` to send email and the webhook through your queue
-instead.
+typed. A callback that throws counts as failed, so call `->throw()` on an HTTP
+request to have a bad response count too.
 
 Add your own fields between the subject and the message. Types are `text`,
 `textarea`, `email`, `url`, `tel`, `select`, and `checkbox`. Values arrive in
-`$submission->fields` and the webhook's `data.fields`.
+`$submission->fields`.
 
 ```php
 'fields' => [
@@ -443,6 +447,21 @@ opens the form. To use another service, implement
     'site_key' => env('DOCENT_CONTACT_CAPTCHA_SITE_KEY'),
     'secret_key' => env('DOCENT_CONTACT_CAPTCHA_SECRET_KEY'),
 ],
+```
+
+To change the wording, set `title` (also the button's label), `description`,
+or `sent_message` in the `contact` config; each site can set its own. Every
+other string in the form, the confirmation, and the email is in the language
+file. Publish it with `php artisan vendor:publish --tag=docent-lang`, or create
+`lang/vendor/docent/en/ui.php` with only the keys you change:
+
+```php
+return [
+    'contact' => [
+        'message_placeholder' => 'Which screen were you on, and what went wrong?',
+        'send' => 'Send to support',
+    ],
+];
 ```
 
 Share-link readers never see the form, and its route refuses a share token.
