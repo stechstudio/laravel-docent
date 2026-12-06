@@ -97,6 +97,6 @@ it('lets each site set its own text', function () {
 });
 
 it('offers the form from search with no results, in the docs and the widget', function () {
-    $this->get('/docs/welcome')->assertSee('data-docent-contact-handoff', false)->assertSee(__('docent::ui.contact.still_stuck'));
+    $this->get('/docs/welcome')->assertSee('data-docent-contact-handoff', false)->assertSee(__('docent::ui.contact.have_question'));
     $this->get('/docs/_widget')->assertSee('data-docent-contact-handoff', false);
 });

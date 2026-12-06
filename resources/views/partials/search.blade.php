@@ -82,7 +82,7 @@
                     <div x-show="searched && results.length === 0" class="px-3 py-8 text-center text-sm text-slate-400">
                         {{ __('docent::ui.search.no_results_prefix') }}<span x-text="query"></span>{{ __('docent::ui.search.no_results_suffix') }}
                         @if($docent->contactForm()->enabled())
-                            <p class="mt-3 text-sm text-slate-500 dark:text-slate-400">{{ __('docent::ui.contact.still_stuck') }} <button type="button" @click="contactSupport()" data-docent-contact-handoff class="rounded font-medium text-[var(--docent-accent)] hover:underline">{{ $docent->contactForm()->text('title') }}</button></p>
+                            <p class="mt-3 text-sm text-slate-500 dark:text-slate-400">{{ __('docent::ui.contact.have_question') }} <button type="button" @click="contactSupport()" data-docent-contact-handoff class="rounded font-medium text-[var(--docent-accent)] hover:underline">{{ $docent->contactForm()->text('title') }}</button></p>
                         @endif
                     </div>
 

@@ -133,7 +133,7 @@
                                     {{-- An unhelpful answer is the moment to offer a person. --}}
                                     <p x-show="message.stuck" x-cloak class="mt-2 flex items-center gap-2 rounded-lg bg-slate-950/[0.03] px-3 py-2 text-sm text-slate-600 dark:bg-white/[0.04] dark:text-slate-300">
                                         <span class="shrink-0 text-slate-400 [&_svg]:size-4" aria-hidden="true">{!! \STS\Docent\Support\Icon::svg('envelope') !!}</span>
-                                        <span>{{ __('docent::ui.contact.still_stuck') }} <button type="button" @click="contactAbout(message)" data-docent-contact-handoff class="rounded font-medium text-[var(--docent-accent)] hover:underline">{{ $docent->contactForm()->text('title') }}</button></span>
+                                        <span>{{ __('docent::ui.contact.have_question') }} <button type="button" @click="contactAbout(message)" data-docent-contact-handoff class="rounded font-medium text-[var(--docent-accent)] hover:underline">{{ $docent->contactForm()->text('title') }}</button></span>
                                     </p>
                                 @endif
                             </div>
