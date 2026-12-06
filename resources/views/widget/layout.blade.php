@@ -12,6 +12,7 @@
     <style>{!! $docent->themeStyles() !!}</style>
 </head>
 @php($aiEnabled = (bool) $docent->config('ai.enabled', false))
+@php($contactEnabled = $docent->contactForm()->enabled())
 <body data-widget-base="{{ $docent->widgetUrl() }}" data-widget-suggestions-url="{{ $docent->route('widget.suggestions') }}" data-widget-slug="{{ $currentSlug }}" class="docent-widget-frame min-h-screen bg-[var(--docent-bg)] text-[var(--docent-fg)] antialiased">
     <div @if($aiEnabled)
          x-data="docentAssistant(@js($docent->route('ask')), @js($docent->route('ask.feedback')), @js($assistantStateNamespace), 'widget')"
@@ -91,6 +92,14 @@
                     </button>
                 @endif
 
+                @if($contactEnabled)
+                    <button @if($aiEnabled) x-show="!assistantOpen" @endif type="button" @click="$dispatch('docent:contact-open')" aria-label="{{ __('docent::ui.contact.open') }}" title="{{ __('docent::ui.contact.open') }}" data-docent-contact-button
+                            class="relative inline-flex size-10 shrink-0 items-center justify-center rounded-xl text-slate-500 hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--docent-accent)] dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white">
+                        <span class="pointer-fine:hidden absolute left-1/2 top-1/2 size-[max(100%,3rem)] -translate-1/2" aria-hidden="true"></span>
+                        <span class="shrink-0 [&_svg]:size-4" aria-hidden="true">{!! \STS\Docent\Support\Icon::svg('envelope') !!}</span>
+                    </button>
+                @endif
+
                 <a href="{{ $fullDocsUrl }}" target="_top" aria-label="{{ __('docent::ui.widget.open_full_docs') }}" title="{{ __('docent::ui.widget.open_full_docs') }}"
                    class="relative inline-flex size-10 shrink-0 items-center justify-center rounded-xl text-slate-500 hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--docent-accent)] dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white">
                     <span class="pointer-fine:hidden absolute left-1/2 top-1/2 size-[max(100%,3rem)] -translate-1/2" aria-hidden="true"></span>
@@ -116,5 +125,8 @@
             @endif
         </main>
     </div>
+    @if($contactEnabled)
+        @include('docent::widget.contact')
+    @endif
 </body>
 </html>

@@ -118,6 +118,7 @@ return [
         'captcha_loading' => 'Loading verification…',
         'captcha_unavailable' => 'The verification couldn’t load. Check your connection or turn off content blockers, then reopen this form.',
         'invalid' => 'Please fix the highlighted fields.',
+        'expired' => 'This page has been open a while. Reload it and try again. Your message is saved.',
         'yes' => 'Yes',
         'no' => 'No',
         'honeypot' => 'Leave this field empty',

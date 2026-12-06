@@ -75,7 +75,7 @@ it('requires both keys for a built-in captcha', function () {
 it('uses a host captcha class', function () {
     config(['docent.contact.captcha.driver' => AlwaysHuman::class]);
 
-    expect(app(ContactForm::class)->clientConfig()['captcha'])->toBeNull();
+    expect(app(ContactForm::class)->browserConfig('/docs/_contact', 'reader')['captcha'])->toBeNull();
 
     $this->postJson('/docs/_contact', $this->contactPayload(['captcha_token' => 'human']))->assertOk();
     $this->postJson('/docs/_contact', $this->contactPayload(['captcha_token' => 'robot']))->assertStatus(422);

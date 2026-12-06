@@ -40,7 +40,7 @@ final class ContactSubmissionMail extends Mailable
 
     public function content(): Content
     {
-        return new Content(markdown: 'docent::mail.contact', with: [
+        return new Content(markdown: 'docent::mail.contact', text: 'docent::mail.contact-text', with: [
             'text' => static fn (mixed $value, bool $inline = false): HtmlString => self::escapeText($value, $inline),
         ]);
     }

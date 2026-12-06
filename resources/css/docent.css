@@ -109,6 +109,24 @@
         }
     }
 
+    /* The contact form's "sent" mark settles in rather than appearing. */
+    .docent-contact-pop {
+        animation: docent-contact-pop 420ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+    }
+
+    @keyframes docent-contact-pop {
+        from {
+            opacity: 0;
+            transform: scale(0.6);
+        }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .docent-contact-pop {
+            animation: none;
+        }
+    }
+
     .docent-nav-sections > li + li {
         margin-top: 0.125rem;
     }

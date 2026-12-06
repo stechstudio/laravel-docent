@@ -30,6 +30,7 @@
 </head>
 <body data-docent-slug="{{ $currentSlug ?? '' }}" data-docent-base="{{ $docent->url('') }}" class="min-h-screen bg-[var(--docent-bg)] text-[var(--docent-fg)] antialiased">
     @php($aiEnabled = (bool) $docent->config('ai.enabled', false))
+    @php($contactEnabled = $docent->contactForm()->enabled())
     <a href="#docent-content" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-md focus:bg-[var(--docent-accent)] focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-white">
         {{ __('docent::ui.common.skip_to_content') }}
     </a>
@@ -155,6 +156,9 @@
     @if($aiEnabled)
         @include('docent::partials.assistant-panel')
     </div>
+    @endif
+    @if($contactEnabled)
+        @include('docent::partials.contact-panel')
     @endif
 </body>
 </html>

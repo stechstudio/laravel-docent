@@ -1,12 +1,14 @@
 import Alpine from 'alpinejs';
 import collapse from '@alpinejs/collapse';
 import { registerDocentAssistant } from './docent-assistant';
+import { registerDocentContact } from './docent-contact';
 import { registerDocentNavigate } from './docent-navigate';
 
 const str = (key, fallback) => window.docentUiStrings?.[key] ?? fallback;
 
 Alpine.plugin(collapse);
 registerDocentAssistant(Alpine);
+registerDocentContact(Alpine);
 
 function docentAnalytics(event, detail = {}) {
     const surface = document.documentElement.hasAttribute('data-docent-widget') ? 'widget' : 'reader';

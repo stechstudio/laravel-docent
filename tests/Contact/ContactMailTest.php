@@ -31,4 +31,9 @@ it('renders visitor text without letting it become Markdown', function () {
         ->toContain('a|b')
         ->toContain('href="http://localhost/docs/welcome"')
         ->toContain('Reply to this email to answer Eve directly.');
+
+    // The plain-text part carries the message as typed, with no escaping.
+    $mail->assertSeeInText('[click me](https://evil.test)', false)
+        ->assertSeeInText('Mozilla/5.0', false)
+        ->assertDontSeeInText('\\.', false);
 });

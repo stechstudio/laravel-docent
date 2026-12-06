@@ -20,6 +20,9 @@
         <testsuite name="AI">
             <directory>tests/Ai</directory>
         </testsuite>
+        <testsuite name="Contact">
+            <directory>tests/Contact</directory>
+        </testsuite>
         <testsuite name="Share">
             <directory>tests/Share</directory>
             <directory>tests/ShareDisabled</directory>

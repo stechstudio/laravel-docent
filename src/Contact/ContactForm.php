@@ -220,10 +220,10 @@ final class ContactForm
     public function attributes(): array
     {
         $attributes = [
-            'name' => __('docent::ui.contact.name'),
-            'email' => __('docent::ui.contact.email'),
-            'subject' => __('docent::ui.contact.subject'),
-            'message' => __('docent::ui.contact.message'),
+            'name' => mb_strtolower(__('docent::ui.contact.name')),
+            'email' => mb_strtolower(__('docent::ui.contact.email')),
+            'subject' => mb_strtolower(__('docent::ui.contact.subject')),
+            'message' => mb_strtolower(__('docent::ui.contact.message')),
         ];
 
         foreach ($this->fields() as $field) {
@@ -335,13 +335,35 @@ final class ContactForm
     }
 
     /**
-     * What the browser script needs, beyond what the form markup carries.
+     * Everything the browser component needs that the markup does not carry.
      *
-     * @return array{captcha: ?array{script: string, global: string, site_key: string}}
+     * @return array{
+     *     url: string,
+     *     mode: string,
+     *     site: string,
+     *     started: string,
+     *     pageUrl: ?string,
+     *     captcha: ?array{script: string, global: string, site_key: string},
+     *     fields: array<string, string|bool>,
+     * }
      */
-    public function clientConfig(): array
+    public function browserConfig(string $url, string $mode, ?string $pageUrl = null): array
     {
-        return ['captcha' => $this->captcha()?->widget()];
+        $fields = [];
+
+        foreach ($this->fields() as $field) {
+            $fields[$field->name] = $field->type === 'checkbox' ? false : '';
+        }
+
+        return [
+            'url' => $url,
+            'mode' => $mode,
+            'site' => $this->config->key,
+            'started' => $this->startedToken(),
+            'pageUrl' => $pageUrl,
+            'captcha' => $this->captcha()?->widget(),
+            'fields' => $fields,
+        ];
     }
 
     /** @return list<string> */
