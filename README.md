@@ -470,6 +470,52 @@ Share-link readers never see the form, and its route refuses a share token.
 Run `php artisan docent:check` after setting it up: a bad custom field or
 captcha setting breaks every docs page, since each one draws the form.
 
+### Keeping messages in the admin
+
+With Docent's database on, the form can also keep every message for a
+Messages page in the admin panel. It is off by default, because messages hold
+names and email addresses:
+
+```php
+'contact' => [
+    'inbox' => [
+        'enabled' => true,
+        'gate' => 'viewDocentInbox',
+        'retention_days' => 90,
+    ],
+],
+```
+
+```php
+Gate::define('viewDocentInbox', fn (User $user) => $user->isSupport());
+```
+
+The inbox counts as a destination, so it can replace email entirely. The
+message is saved before anything else runs, so it survives a mail outage. If
+the save itself fails, the visitor sees an error and keeps what they typed.
+
+Reading messages takes the admin gate plus the inbox gate. Until you define the
+inbox gate, nobody can read them, so an editor never sees customer emails by
+accident. Support can open a message, reply through their own mail app, mark it
+handled, or delete it. The insights page gains a "Pages that lead to messages"
+list, which shows only page names and counts.
+
+Messages older than `retention_days` are deleted whenever a new one arrives.
+On a quiet site, schedule `php artisan docent:contact:prune` to enforce the
+window anyway.
+
+A new install gets the `docent_contact_messages` table with the other
+migrations. An install that already published them takes it by its own tag, so
+the older tables aren't copied again:
+
+```bash
+php artisan vendor:publish --tag=docent-contact-migrations
+php artisan migrate
+```
+
+`docent:check` reports a missing table, a missing database, and an inbox nobody
+can read.
+
 ## Privacy-conscious insights
 
 Docent can collect a small, first-party set of signals for improving the help
