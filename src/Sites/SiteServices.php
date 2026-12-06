@@ -14,6 +14,7 @@ use STS\Docent\Ai\AiCorpusBuilder;
 use STS\Docent\Ai\AiQuestionLogger;
 use STS\Docent\Ai\AiRetriever;
 use STS\Docent\Ai\PrismGuard;
+use STS\Docent\Contact\ContactForm;
 use STS\Docent\Content\AgentFeed;
 use STS\Docent\Content\Repositories\CompositeRepository;
 use STS\Docent\Content\Repositories\DatabaseRepository;
@@ -65,6 +66,7 @@ final class SiteServices
         InsightRecorder::class,
         InsightSummary::class,
         Sharing::class,
+        ContactForm::class,
     ];
 
     /** @var array<string, array<class-string, object>> */
@@ -211,6 +213,7 @@ final class SiteServices
             InsightRecorder::class => $insightRecorder,
             InsightSummary::class => $insightSummary,
             Sharing::class => $sharing,
+            ContactForm::class => $manager->contactForm(),
         ];
 
         if ($database !== null) {

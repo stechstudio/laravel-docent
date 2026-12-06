@@ -47,6 +47,9 @@ final class IntegrationRegistry
     /** @var null|Closure(): mixed|class-string|list<string> */
     private mixed $abilities = null;
 
+    /** @var list<Closure|class-string> */
+    private array $contactHandlers = [];
+
     /** @var Closure(class-string): object */
     private Closure $classResolver;
 
@@ -177,6 +180,43 @@ final class IntegrationRegistry
         }
 
         return $merged;
+    }
+
+    /**
+     * Register a callback that receives every contact form submission. It runs
+     * alongside the configured email and webhook rather than replacing them,
+     * so "callback only" is simply a form with neither configured.
+     *
+     * A class-string is resolved through the container and invoked, so an
+     * invokable class with constructor dependencies works as well as a closure.
+     *
+     * @param  Closure|class-string  $handler
+     */
+    public function contact(Closure|string $handler): self
+    {
+        $this->contactHandlers[] = $handler;
+
+        return $this;
+    }
+
+    /**
+     * Every contact handler that applies here: the parent's (global) handlers
+     * first, then this layer's own. Unlike a declared ability surface these
+     * add up — a global audit log and a site's ticketing hook both run.
+     *
+     * @internal
+     *
+     * @return list<Closure(mixed): mixed>
+     */
+    public function contactHandlers(): array
+    {
+        $handlers = $this->parent?->contactHandlers() ?? [];
+
+        foreach ($this->contactHandlers as $handler) {
+            $handlers[] = fn (mixed ...$arguments): mixed => $this->invoke($handler, $arguments);
+        }
+
+        return $handlers;
     }
 
     /**

@@ -28,6 +28,7 @@ use STS\Docent\Console\GuideCommand;
 use STS\Docent\Console\InstallCommand;
 use STS\Docent\Console\MakeCommand;
 use STS\Docent\Console\PruneInsightsCommand;
+use STS\Docent\Contact\ContactForm;
 use STS\Docent\Content\AgentFeed;
 use STS\Docent\Content\Models\DocentPage;
 use STS\Docent\Content\Repositories\DocumentationRepository;
@@ -52,6 +53,7 @@ use STS\Docent\Http\Controllers\AskController;
 use STS\Docent\Http\Controllers\AskConversationController;
 use STS\Docent\Http\Controllers\AskFeedbackController;
 use STS\Docent\Http\Controllers\AssetController;
+use STS\Docent\Http\Controllers\ContactController;
 use STS\Docent\Http\Controllers\DocsImageController;
 use STS\Docent\Http\Controllers\InsightsController;
 use STS\Docent\Http\Controllers\LlmsController;
@@ -131,6 +133,7 @@ final class DocentServiceProvider extends ServiceProvider
         $this->app->scoped(InsightRecorder::class, static fn (Application $app): object => $app->make(SiteRegistry::class)->service(InsightRecorder::class));
         $this->app->scoped(InsightSummary::class, static fn (Application $app): object => $app->make(SiteRegistry::class)->service(InsightSummary::class));
         $this->app->scoped(Sharing::class, static fn (Application $app): object => $app->make(SiteRegistry::class)->service(Sharing::class));
+        $this->app->scoped(ContactForm::class, static fn (Application $app): object => $app->make(SiteRegistry::class)->service(ContactForm::class));
     }
 
     public function boot(): void
@@ -202,6 +205,10 @@ final class DocentServiceProvider extends ServiceProvider
                     Route::post('/_ask', AskController::class)->name('ask');
                     Route::delete('/_ask/conversation', AskConversationController::class)->name('ask.conversation.destroy');
                     Route::post('/_ask/feedback', AskFeedbackController::class)->name('ask.feedback');
+                }
+
+                if ($site->get('contact.enabled', false)) {
+                    Route::post('/_contact', ContactController::class)->name('contact');
                 }
 
                 if ($site->get('admin.enabled', false) && $site->get('database.enabled', false)) {

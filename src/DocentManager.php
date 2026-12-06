@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Str;
+use STS\Docent\Contact\ContactForm;
 use STS\Docent\Content\DocumentSource;
 use STS\Docent\Content\Repositories\DocumentationRepository;
 use STS\Docent\Documents\Ast\SectionCards;
@@ -80,6 +81,8 @@ final class DocentManager
     /** @var array<string, string> */
     private array $assetVersions = [];
 
+    private ?ContactForm $contactForm = null;
+
     /**
      * @param  Closure|class-string  $resolver
      */
@@ -128,6 +131,25 @@ final class DocentManager
         $this->registry->audience($name, $resolver, $label, $description);
 
         return $this;
+    }
+
+    /**
+     * Receive this site's contact form submissions. See
+     * {@see IntegrationRegistry::contact()}.
+     *
+     * @param  Closure|class-string  $handler
+     */
+    public function contact(Closure|string $handler): self
+    {
+        $this->registry->contact($handler);
+
+        return $this;
+    }
+
+    /** The contact form for this site: its fields, spam checks, and delivery. */
+    public function contactForm(): ContactForm
+    {
+        return $this->contactForm ??= new ContactForm($this->siteConfig, $this->registry, $this->mode, $this->siteName());
     }
 
     /** @param list<string> $slugs */
