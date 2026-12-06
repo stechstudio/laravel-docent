@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- An optional contact form, off by default. Set `contact.enabled` and an envelope button appears in the docs top bar, opening a slide-over panel, and in the help widget's header, opening the form inside the frame. A submission goes to every destination you set up: email (`contact.mail.to`, with Reply-To set to the visitor), a signed JSON webhook (`contact.webhook`), callbacks registered with `Docent::contact()` or `Docent::site()->contact()`, and listeners for the `ContactSubmitted` event. Add your own fields with `contact.fields`. Bots are screened with a hidden field, a minimum fill time, a rate limit, and optionally Turnstile, hCaptcha, reCAPTCHA v2, or your own `CaptchaProvider`. Signed-in readers aren't asked for a name or email, every message records the page it came from, and share-link readers never see the form.
+
 ### Security
 
 - Require `enshrined/svg-sanitize` 1.0. Version 0.22.0, which cleans SVGs uploaded through the admin, is affected by three advisories published 2026-10-08: a stored XSS through DTD entities (GHSA-9rjx-3jch-6vjf), a mixed-case `xlink:href` that skips the `<use>` nesting check (GHSA-m9xh-6747-9r6f), and a crash on DTD attribute declarations (GHSA-v383-3rw5-q8rf). Host applications that run `composer audit` fail until they update.
