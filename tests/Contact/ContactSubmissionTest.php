@@ -244,3 +244,9 @@ function encrypt_started(int $time): string
 {
     return Crypt::encryptString((string) $time);
 }
+
+it('shows validation errors even when the form was sent straight away', function () {
+    $this->postJson('/docs/_contact', $this->contactPayload(['subject' => '', 'started' => encrypt_started(time())]))
+        ->assertStatus(422)
+        ->assertJsonValidationErrors(['subject']);
+});

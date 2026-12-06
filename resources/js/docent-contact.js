@@ -165,7 +165,10 @@ export function registerDocentContact(Alpine) {
                 .find((element) => element.getClientRects().length > 0 && element.type !== 'checkbox' && element.value === '');
         },
 
+        /* The attribute tells the Assistant an Escape belongs to this form,
+         * which sits above it. */
         lockBody(locked) {
+            document.documentElement.toggleAttribute('data-docent-contact-open', locked);
             if (config.mode !== 'reader') return;
             document.body.style.overflow = locked ? 'hidden' : '';
         },
@@ -266,7 +269,9 @@ export function registerDocentContact(Alpine) {
                 this.sent = true;
                 this.sentMessage = data.message || '';
                 this.clearDraft();
-                this.$nextTick(() => this.$refs.sentHeading?.focus());
+                // x-show settles the swap a frame later; focus after it so a
+                // screen reader announces the confirmation.
+                this.$nextTick(() => requestAnimationFrame(() => this.$refs.sentHeading?.focus()));
                 return;
             }
 

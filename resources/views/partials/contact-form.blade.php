@@ -10,7 +10,7 @@
 @php($contactWidget = (bool) ($widget ?? false))
 @php($inputClass = 'block w-full rounded-lg bg-white px-3 py-2 text-base text-slate-900 shadow-xs ring-1 ring-inset ring-slate-950/10 transition placeholder:text-slate-400 hover:ring-slate-950/20 focus:outline-2 focus:-outline-offset-1 focus:outline-[var(--docent-accent)] aria-invalid:ring-2 aria-invalid:ring-rose-500/70 dark:bg-white/5 dark:text-white dark:ring-white/10 dark:placeholder:text-slate-500 dark:hover:ring-white/20 dark:aria-invalid:ring-rose-400/70 dark:scheme-dark sm:text-sm')
 @php($labelClass = 'flex items-baseline justify-between gap-3 text-sm font-medium text-slate-800 dark:text-slate-200')
-@php($optionalTag = '<span class="text-xs font-normal text-slate-400 dark:text-slate-500">'.e(__('docent::ui.contact.optional')).'</span>')
+@php($optionalTag = '<span class="text-xs font-normal text-slate-500 dark:text-slate-400">'.e(__('docent::ui.contact.optional')).'</span>')
 @php($errorClass = 'flex items-start gap-1.5 text-[13px] leading-5 text-rose-600 dark:text-rose-400')
 
 <form x-show="!sent" @submit.prevent="submit()" @input="clearError($event.target)" @change="clearError($event.target)" novalidate class="flex min-h-0 flex-1 flex-col" :aria-busy="sending">
@@ -85,7 +85,7 @@
                             <div class="relative">
                                 <select id="{{ $fieldId }}" x-model="values.fields[@js($field->name)]" data-contact-error="{{ $errorKey }}" @if($field->required) required @endif
                                         :aria-invalid="errors[@js($errorKey)] ? 'true' : 'false'" aria-describedby="{{ $fieldId }}-error @if($field->help) {{ $fieldId }}-help @endif"
-                                        class="{{ $inputClass }} appearance-none pr-9" :class="values.fields[@js($field->name)] === '' && 'text-slate-400! dark:text-slate-500!'">
+                                        class="{{ $inputClass }} appearance-none pr-9" :class="values.fields[@js($field->name)] === '' && 'text-slate-500! dark:text-slate-400!'">
                                     <option value="">{{ $field->placeholder ?? __('docent::ui.contact.select_placeholder') }}</option>
                                     @foreach($field->options as $value => $optionLabel)
                                         <option value="{{ $value }}" class="text-slate-900 dark:text-white">{{ $optionLabel }}</option>
@@ -129,7 +129,7 @@
             @if($contactForm->captcha()?->widget())
                 <div class="flex flex-col gap-1.5">
                     <div x-ref="captcha" class="min-h-[65px]" data-docent-contact-captcha></div>
-                    <p x-show="captchaState === 'loading'" class="text-[13px] text-slate-400" role="status">{{ __('docent::ui.contact.captcha_loading') }}</p>
+                    <p x-show="captchaState === 'loading'" class="text-[13px] text-slate-500 dark:text-slate-400" role="status">{{ __('docent::ui.contact.captcha_loading') }}</p>
                     <p x-show="captchaState === 'failed'" x-cloak class="{{ $errorClass }}" role="alert">{{ __('docent::ui.contact.captcha_unavailable') }}</p>
                     <p x-show="errors.captcha" x-cloak x-text="errors.captcha" class="{{ $errorClass }}"></p>
                 </div>
@@ -144,12 +144,12 @@
 
     <div class="shrink-0 border-t border-slate-950/10 bg-white/80 px-5 py-4 backdrop-blur dark:border-white/10 dark:bg-slate-950/80 sm:px-6">
         <button type="submit" :disabled="sending"
-                class="group inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-[var(--docent-accent)] px-4 text-sm font-semibold text-white shadow-sm shadow-[color-mix(in_srgb,var(--docent-accent)_35%,transparent)] transition hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--docent-accent)] active:brightness-95 disabled:cursor-wait disabled:opacity-70">
+                class="group inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-[color-mix(in_srgb,var(--docent-accent)_85%,#000)] px-4 text-sm font-semibold text-white shadow-sm shadow-[color-mix(in_srgb,var(--docent-accent)_35%,transparent)] transition hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--docent-accent)] active:brightness-95 disabled:cursor-wait disabled:opacity-70">
             <svg x-show="sending" x-cloak class="docent-search-spinner size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9" class="opacity-30"/><path d="M21 12a9 9 0 0 0-9-9"/></svg>
             <span x-text="sending ? @js(__('docent::ui.contact.sending')) : @js(__('docent::ui.contact.send'))">{{ __('docent::ui.contact.send') }}</span>
             <span x-show="!sending" class="transition group-hover:translate-x-0.5 [&_svg]:size-4" aria-hidden="true">{!! \STS\Docent\Support\Icon::svg('paper-airplane') !!}</span>
         </button>
-        <p class="mt-2.5 flex items-center justify-center gap-1.5 text-center text-xs text-slate-400 dark:text-slate-500">
+        <p class="mt-2.5 flex items-center justify-center gap-1.5 text-center text-xs text-slate-500 dark:text-slate-400">
             <span class="[&_svg]:size-3.5" aria-hidden="true">{!! \STS\Docent\Support\Icon::svg('link') !!}</span>
             {{ __('docent::ui.contact.page_attached') }}
         </p>

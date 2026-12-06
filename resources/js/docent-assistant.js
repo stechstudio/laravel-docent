@@ -563,6 +563,7 @@ export function registerDocentAssistant(Alpine) {
         },
 
         escape(event) {
+            if (document.documentElement.hasAttribute('data-docent-contact-open')) return;
             const search = document.querySelector('[data-docent-search-dialog]');
             if (search && search.offsetParent !== null) return;
             if (this.assistantOpen) {

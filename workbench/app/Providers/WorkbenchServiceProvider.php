@@ -49,6 +49,8 @@ class WorkbenchServiceProvider extends ServiceProvider
             // test keys to see the captcha.
             'docent.contact.enabled' => true,
             'docent.contact.mail.to' => 'support@acme.test',
+            // Generous, so repeated browser-test runs never hit the limit.
+            'docent.contact.throttle' => '200,1',
             'mail.default' => 'log',
             'docent.contact.fields' => [
                 ['name' => 'topic', 'label' => 'Topic', 'type' => 'select', 'required' => true,

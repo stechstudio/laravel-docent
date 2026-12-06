@@ -5,7 +5,7 @@
     message in place.
 --}}
 <div x-data="docentContact(@js($docent->contactForm()->browserConfig($docent->route('contact'), 'reader')))" data-docent-contact
-     @docent:contact-open.window="openContact()" @keydown.escape.stop="close()"
+     @docent:contact-open.window="openContact()" @keydown.escape.window="open && close()"
      x-show="open" x-cloak class="pointer-events-none fixed inset-0 z-[80]">
     <div x-show="open" x-transition.opacity.duration.200ms @click="close()"
          class="pointer-events-auto absolute inset-0 bg-slate-950/40 backdrop-blur-sm"></div>

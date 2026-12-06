@@ -31,18 +31,11 @@ final class ContactController
             );
         }
 
-        // A bot that filled the hidden field, or posted faster than a person
-        // could type, is told it succeeded. An error would only teach it
-        // which check to work around.
-        if ($this->looksAutomated($request)) {
-            RateLimiter::hit($key, $minutes * 60);
-
-            return $this->sent();
-        }
-
         $user = $this->docent->contextFor($request)->user;
         $identity = $this->form->identity($user);
 
+        // Validation runs first, so a person who presses Send on an empty
+        // form straight away sees what is missing rather than a false "sent".
         $validated = Validator::make(
             $request->all(),
             $this->form->rules($identity),
@@ -50,9 +43,16 @@ final class ContactController
         )->validate();
 
         // Counted only past validation: a typo in an email address should not
-        // spend the visitor's budget, but every captcha check and every send
+        // spend the visitor's budget, but every bot, captcha check, and send
         // should.
         RateLimiter::hit($key, $minutes * 60);
+
+        // A bot that filled the hidden field, or posted faster than a person
+        // could type, is told it succeeded. An error would only teach it
+        // which check to work around.
+        if ($this->looksAutomated($request)) {
+            return $this->sent();
+        }
 
         $captcha = $this->form->captcha();
 

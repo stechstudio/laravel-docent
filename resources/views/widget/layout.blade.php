@@ -18,7 +18,7 @@
          x-data="docentAssistant(@js($docent->route('ask')), @js($docent->route('ask.feedback')), @js($assistantStateNamespace), 'widget')"
          data-docent-assistant-enabled data-docent-assistant-state="{{ $assistantStateNamespace }}"
          @docent:assistant-open.window="openAssistant($event.detail)"
-         @keydown.escape.window="assistantOpen && backFromAssistant()"
+         @keydown.escape.window="assistantOpen && ! document.documentElement.hasAttribute('data-docent-contact-open') && backFromAssistant()"
          @else
          x-data="{}"
          @endif
