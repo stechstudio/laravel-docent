@@ -279,6 +279,78 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Contact Support
+    |--------------------------------------------------------------------------
+    |
+    | An optional contact form, reached from a button in the docs top bar and
+    | the help widget's header. A submission goes to every destination you
+    | set up: the email recipients and any `Docent::contact()` callback
+    | registered in a service provider. Set up at least one. To post to a
+    | help desk or chat tool, do it from a callback. The `ContactSubmitted`
+    | event fires as well.
+    |
+    | A signed-in reader is not asked for a name or email; the form replies to
+    | the account's own address. Every submission records the docs page it was
+    | sent from, and the host page when sent from the widget.
+    |
+    | To switch something off for one site when it is on for all, use false
+    | rather than null: a null in a site entry falls back to the shared value.
+    |
+    */
+
+    'contact' => [
+        'enabled' => false,
+
+        // The panel's title (also the button's label), the line under it,
+        // and the confirmation after sending. Null uses the language file
+        // (`docent::ui.contact.*`), which is also the place to change every
+        // other string in the form. A translation key works here too.
+        'title' => null,
+        'description' => null,
+        'sent_message' => null,
+
+        // One address, a comma-separated string, or a list. Reply-To is set to
+        // the visitor. The subject is the prefix (default "[Site name]") plus
+        // what the visitor typed. With `queue`, email goes through your queue
+        // instead of during the request; without it, the visitor sees an error
+        // if every destination fails, and keeps what they typed.
+        'mail' => [
+            'to' => env('DOCENT_CONTACT_TO'),
+            'subject_prefix' => null,
+            'queue' => false,
+        ],
+
+        // none, turnstile, hcaptcha, recaptcha (v2 checkbox), or the class
+        // name of your own STS\Docent\Contact\Captcha\CaptchaProvider. The
+        // captcha script loads only when someone opens the form.
+        'captcha' => [
+            'driver' => env('DOCENT_CONTACT_CAPTCHA', 'none'),
+            'site_key' => env('DOCENT_CONTACT_CAPTCHA_SITE_KEY'),
+            'secret_key' => env('DOCENT_CONTACT_CAPTCHA_SECRET_KEY'),
+        ],
+
+        // A hidden field only bots fill in, and the fewest seconds a person
+        // could take between loading the page and sending. A submission that
+        // fails either is quietly dropped while the bot is told it was sent.
+        'honeypot' => true,
+        'min_seconds' => 3,
+
+        // Attempts allowed per visitor, as "attempts,minutes".
+        'throttle' => '5,10',
+
+        // Extra fields, shown between the subject and the message. Types:
+        // text, textarea, email, url, tel, select, and checkbox. Labels,
+        // placeholders, help, and option labels go through __(), so a
+        // translation key works too. Values arrive under `fields`.
+        'fields' => [
+            // ['name' => 'topic', 'label' => 'Topic', 'type' => 'select', 'required' => true,
+            //  'options' => ['billing' => 'Billing', 'bug' => 'Something is broken', 'other' => 'Something else']],
+            // ['name' => 'order_number', 'label' => 'Order number', 'placeholder' => 'e.g. 10042'],
+        ],
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | In-app Help Widget
     |--------------------------------------------------------------------------
     |

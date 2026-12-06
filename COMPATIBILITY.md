@@ -7,7 +7,8 @@ is internal and may change at any time.
 ## Covered by semver (safe to rely on)
 
 - **The `Docent` facade registration DSL**: `value()`, `link()`, `condition()`,
-  `audience()`, `component()`, `suggest()`, `abilities()`, and `site()`.
+  `audience()`, `component()`, `suggest()`, `abilities()`, `contact()`, and
+  `site()`.
 - **The `Docent` facade read methods** documented on the facade:
   `page()`, `url()`, `siteName()`, `navigation()`, `contextFor()`, `registry()`.
 - **Configuration keys** in `config/docent.php`. New keys may be added; existing
@@ -21,7 +22,7 @@ is internal and may change at any time.
 - **URL shapes** under a site's route prefix: `/{slug}`, `/{slug}.md`,
   `/llms.txt`, `/llms-full.txt`, `/sitemap.xml`. The `_`-prefixed paths
   (`/_search`, `/_ask`, `/_widget`, `/_assets`, `/_uploads`, `/_images`,
-  `/_insights`) are reserved internal routes — stable as endpoints, but not
+  `/_insights`, `/_contact`) are reserved internal routes — stable as endpoints, but not
   user-authored.
 - **The authoring dialect**: front-matter keys, dynamic tokens
   (`{{ value:… }}`, `{{ link:… }}`, `{{ route:… }}`), directives, and content
@@ -32,6 +33,11 @@ is internal and may change at any time.
 - **Page lifecycle events**: `PageSaved`, `PagePublished`, `PageUnpublished`,
   `PageDeleted` (namespace `STS\Docent\Content\Events`).
 - **The `DocumentationComponent` contract** for custom content components.
+- **The contact form's extension points**: the `ContactSubmission` object
+  handed to `Docent::contact()` callbacks (its public properties, `field()`,
+  and `toArray()`; new keys may be added to its array), the
+  `ContactSubmitted` event, and the `CaptchaProvider` contract (namespace
+  `STS\Docent\Contact`).
 - **Publishable templates under the `docent-views` tag** (the layout, page,
   landing, and widget templates) and the view-data payload the layout receives.
 - **Publishable language keys** (`docent-lang`) and the `<x-docent::widget>`

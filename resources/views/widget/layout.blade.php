@@ -12,12 +12,13 @@
     <style>{!! $docent->themeStyles() !!}</style>
 </head>
 @php($aiEnabled = (bool) $docent->config('ai.enabled', false))
+@php($contactEnabled = $docent->contactForm()->enabled())
 <body data-widget-base="{{ $docent->widgetUrl() }}" data-widget-suggestions-url="{{ $docent->route('widget.suggestions') }}" data-widget-slug="{{ $currentSlug }}" class="docent-widget-frame min-h-screen bg-[var(--docent-bg)] text-[var(--docent-fg)] antialiased">
     <div @if($aiEnabled)
          x-data="docentAssistant(@js($docent->route('ask')), @js($docent->route('ask.feedback')), @js($assistantStateNamespace), 'widget')"
          data-docent-assistant-enabled data-docent-assistant-state="{{ $assistantStateNamespace }}"
          @docent:assistant-open.window="openAssistant($event.detail)"
-         @keydown.escape.window="assistantOpen && backFromAssistant()"
+         @keydown.escape.window="assistantOpen && ! document.documentElement.hasAttribute('data-docent-contact-open') && backFromAssistant()"
          @else
          x-data="{}"
          @endif
@@ -64,7 +65,12 @@
                                     </span>
                                 </button>
                             @endif
-                            <div x-show="searched && results.length === 0" class="px-3 py-7 text-center text-sm text-slate-400">{{ __('docent::ui.search.no_matching_help_pages') }}</div>
+                            <div x-show="searched && results.length === 0" class="px-3 py-7 text-center text-sm text-slate-400">
+                                {{ __('docent::ui.search.no_matching_help_pages') }}
+                                @if($contactEnabled)
+                                    <p class="mt-3 text-sm text-slate-500 dark:text-slate-400">{{ __('docent::ui.contact.have_question') }} <button type="button" @click="contactSupport()" data-docent-contact-handoff class="rounded font-medium text-[var(--docent-accent)] hover:underline">{{ $docent->contactForm()->text('title') }}</button></p>
+                                @endif
+                            </div>
                         </div>
                     </div>
                 @endif
@@ -88,6 +94,14 @@
                             class="relative inline-flex size-10 shrink-0 items-center justify-center rounded-xl text-slate-500 hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--docent-accent)] dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white">
                         <span class="pointer-fine:hidden absolute left-1/2 top-1/2 size-[max(100%,3rem)] -translate-1/2" aria-hidden="true"></span>
                         <span class="shrink-0 [&_svg]:size-4" aria-hidden="true">{!! \STS\Docent\Support\Icon::svg('chat-bubble-left-right') !!}</span>
+                    </button>
+                @endif
+
+                @if($contactEnabled)
+                    <button @if($aiEnabled) x-show="!assistantOpen" @endif type="button" @click="$dispatch('docent:contact-open')" aria-label="{{ $docent->contactForm()->text('title') }}" title="{{ $docent->contactForm()->text('title') }}" data-docent-contact-button
+                            class="relative inline-flex size-10 shrink-0 items-center justify-center rounded-xl text-slate-500 hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--docent-accent)] dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white">
+                        <span class="pointer-fine:hidden absolute left-1/2 top-1/2 size-[max(100%,3rem)] -translate-1/2" aria-hidden="true"></span>
+                        <span class="shrink-0 [&_svg]:size-4" aria-hidden="true">{!! \STS\Docent\Support\Icon::svg('envelope') !!}</span>
                     </button>
                 @endif
 
@@ -116,5 +130,8 @@
             @endif
         </main>
     </div>
+    @if($contactEnabled)
+        @include('docent::widget.contact')
+    @endif
 </body>
 </html>

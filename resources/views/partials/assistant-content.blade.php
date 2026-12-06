@@ -121,7 +121,7 @@
                                         <span class="pointer-fine:hidden absolute left-1/2 top-1/2 size-[max(100%,3rem)] -translate-1/2" aria-hidden="true"></span>
                                         <span class="[&_svg]:size-4" aria-hidden="true">{!! $upIcon !!}</span>
                                     </button>
-                                    <button type="button" @click="sendFeedback(message, 'down')" aria-label="{{ __('docent::ui.assistant.not_helpful_answer') }}" :aria-pressed="message.feedback === 'down'"
+                                    <button type="button" @click="sendFeedback(message, 'down'); message.stuck = true" aria-label="{{ __('docent::ui.assistant.not_helpful_answer') }}" :aria-pressed="message.feedback === 'down'"
                                             class="relative inline-flex size-9 items-center justify-center rounded-md text-slate-500 hover:bg-slate-950/5 hover:text-slate-900 aria-pressed:text-rose-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--docent-accent)] dark:text-slate-400 dark:hover:bg-white/10 dark:hover:text-white dark:aria-pressed:text-rose-400">
                                         <span class="pointer-fine:hidden absolute left-1/2 top-1/2 size-[max(100%,3rem)] -translate-1/2" aria-hidden="true"></span>
                                         <span class="[&_svg]:size-4" aria-hidden="true">{!! $downIcon !!}</span>
@@ -129,6 +129,13 @@
 
                                     <p x-show="message.copied || message.feedback" x-text="message.copied ? @js(__('docent::ui.assistant.copied_feedback')) : @js(__('docent::ui.assistant.thanks_for_feedback'))" class="ml-2 text-sm text-slate-500 dark:text-slate-400"></p>
                                 </div>
+                                @if($docent->contactForm()->enabled())
+                                    {{-- An unhelpful answer is the moment to offer a person. --}}
+                                    <p x-show="message.stuck" x-cloak class="mt-2 flex items-center gap-2 rounded-lg bg-slate-950/[0.03] px-3 py-2 text-sm text-slate-600 dark:bg-white/[0.04] dark:text-slate-300">
+                                        <span class="shrink-0 text-slate-400 [&_svg]:size-4" aria-hidden="true">{!! \STS\Docent\Support\Icon::svg('envelope') !!}</span>
+                                        <span>{{ __('docent::ui.contact.have_question') }} <button type="button" @click="contactAbout(message)" data-docent-contact-handoff class="rounded font-medium text-[var(--docent-accent)] hover:underline">{{ $docent->contactForm()->text('title') }}</button></span>
+                                    </p>
+                                @endif
                             </div>
                         </article>
                     </template>

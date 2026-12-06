@@ -9,6 +9,7 @@ use Prism\Prism\PrismManager;
 use STS\Docent\Facades\Docent;
 use STS\Docent\Runtime\DocumentationContext;
 use Workbench\App\Ai\GroundedAnswersFake;
+use Workbench\App\Docs\DemoCaptcha;
 use Workbench\App\Docs\PlanUsageComponent;
 use Workbench\App\Models\User;
 
@@ -44,7 +45,43 @@ class WorkbenchServiceProvider extends ServiceProvider
             'docent.ai.enabled' => true,
             'docent.ai.provider' => 'fake',
             'docent.ai.model' => 'workbench',
+            // The contact form, delivered to the log mailer so nothing leaves
+            // the machine. Set DOCENT_CONTACT_CAPTCHA=turnstile with Cloudflare's
+            // test keys to see the captcha.
+            'docent.contact.enabled' => true,
+            'docent.contact.mail.to' => 'support@acme.test',
+            // Generous, so repeated browser-test runs never hit the limit.
+            'docent.contact.throttle' => '200,1',
+            'mail.default' => 'log',
+            'docent.contact.fields' => [
+                ['name' => 'topic', 'label' => 'Topic', 'type' => 'select', 'required' => true,
+                    'options' => ['billing' => 'Billing and invoices', 'bug' => 'Something isn’t working', 'account' => 'My account', 'other' => 'Something else']],
+            ],
         ]);
+
+        // A captcha for the contact form, switched by a cookie so the browser
+        // tests can turn it on per test: `demo` is the offline stand-in, and
+        // the others use each provider's public always-pass test keys.
+        match ($_COOKIE['docent_demo_captcha'] ?? null) {
+            'demo' => config(['docent.contact.captcha.driver' => DemoCaptcha::class]),
+            'turnstile' => config([
+                'docent.contact.captcha.driver' => 'turnstile',
+                'docent.contact.captcha.site_key' => '1x00000000000000000000AA',
+                'docent.contact.captcha.secret_key' => '1x0000000000000000000000000000000AA',
+            ]),
+            // Both providers' documented always-pass test keys.
+            'hcaptcha' => config([
+                'docent.contact.captcha.driver' => 'hcaptcha',
+                'docent.contact.captcha.site_key' => '10000000-ffff-ffff-ffff-000000000001',
+                'docent.contact.captcha.secret_key' => '0x0000000000000000000000000000000000000000',
+            ]),
+            'recaptcha' => config([
+                'docent.contact.captcha.driver' => 'recaptcha',
+                'docent.contact.captcha.site_key' => '6LeIxAcTAAAAAJcZVRqyHh71UMIEGNQ_MXjiZKhI',
+                'docent.contact.captcha.secret_key' => '6LeIxAcTAAAAAGG-vFI1TnRWxMZNFuojJ4WifJWe',
+            ]),
+            default => null,
+        };
 
         // Try a different feel — theming tokens are pure config, no rebuild:
         // config([

@@ -292,6 +292,13 @@ export function registerDocentAssistant(Alpine) {
             this.ask(this.composer, { restoreComposerFocus: true });
         },
 
+        /* Open the contact form about the question this answer missed. */
+        contactAbout(message) {
+            const index = this.messages.findIndex((candidate) => candidate.id === message.id);
+            const question = this.messages[index - 1]?.role === 'user' ? this.messages[index - 1].content : '';
+            window.dispatchEvent(new CustomEvent('docent:contact-open', { detail: { subject: question, invoker: document.activeElement } }));
+        },
+
         currentSlug() {
             return this.mode === 'widget'
                 ? String(document.body.dataset.widgetSlug || '')
@@ -563,6 +570,7 @@ export function registerDocentAssistant(Alpine) {
         },
 
         escape(event) {
+            if (document.documentElement.hasAttribute('data-docent-contact-open')) return;
             const search = document.querySelector('[data-docent-search-dialog]');
             if (search && search.offsetParent !== null) return;
             if (this.assistantOpen) {

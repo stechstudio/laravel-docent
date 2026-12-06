@@ -183,6 +183,19 @@ final class SiteRegistry
         return $this;
     }
 
+    /**
+     * Receive every contact form submission, on every site. Scope a handler to
+     * one site with `Docent::site('key')->contact(...)`.
+     *
+     * @param  Closure|class-string  $handler
+     */
+    public function contact(Closure|string $handler): self
+    {
+        $this->global->contact($handler);
+
+        return $this;
+    }
+
     /** @param list<string> $slugs */
     public function suggest(string $pattern, array $slugs): self
     {

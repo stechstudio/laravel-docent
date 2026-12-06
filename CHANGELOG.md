@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.8.0] - 2026-12-06
+
+### Added
+
+- An optional contact form, off by default. Set `contact.enabled` and an envelope button appears in the docs top bar, opening a slide-over panel, and in the help widget's header, opening the form inside the frame. A search with no results and a thumbs-down on an Assistant answer also offer it, with the reader's query as the subject. A submission goes to every destination you set up: email (`contact.mail.to`, with Reply-To set to the visitor) and callbacks registered with `Docent::contact()` or `Docent::site()->contact()`, which is also where to post to a help desk or other webhook. A `ContactSubmitted` event fires as well. Each site can set its own `title`, `description`, and `sent_message`; every other string is in the language file. Add your own fields with `contact.fields`. Bots are screened with a hidden field, a minimum fill time, a rate limit, and optionally Turnstile, hCaptcha, reCAPTCHA v2, or your own `CaptchaProvider`. Signed-in readers aren't asked for a name or email, every message records the page it came from, and share-link readers never see the form.
+- `docent:check` reports a contact form with nowhere to send (`contact-no-destination`) and settings that would break it (`contact-config`): a bad custom field, missing captcha keys, an unknown captcha driver, or an invalid recipient address.
+- If you published `layout.blade.php` or the widget layout (`docent-views`), the contact button and panel don't appear until you add them. Copy the `$contactEnabled` line, the `contact-panel` include, and the top bar button from the package's layout, or republish.
+
+## [1.7.2] - 2026-10-08
+
 ### Security
 
 - Require `enshrined/svg-sanitize` 1.0. Version 0.22.0, which cleans SVGs uploaded through the admin, is affected by three advisories published 2026-10-08: a stored XSS through DTD entities (GHSA-9rjx-3jch-6vjf), a mixed-case `xlink:href` that skips the `<use>` nesting check (GHSA-m9xh-6747-9r6f), and a crash on DTD attribute declarations (GHSA-v383-3rw5-q8rf). Host applications that run `composer audit` fail until they update.

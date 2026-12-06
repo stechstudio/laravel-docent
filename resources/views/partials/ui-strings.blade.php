@@ -15,4 +15,7 @@
     'corpus_changed_notice' => __('docent::ui.assistant.corpus_changed_notice'),
     'empty_error' => __('docent::ui.assistant.empty_error'),
     'ready_announcement' => __('docent::ui.assistant.ready_announcement'),
+    'contact_failed' => __('docent::ui.contact.failed'),
+    'contact_invalid' => __('docent::ui.contact.invalid'),
+    'contact_expired' => __('docent::ui.contact.expired'),
 ]);</script>

@@ -361,6 +361,115 @@ index as search—no vector database or external search service is required.
 ],
 ```
 
+## Contact support
+
+Docent can add a contact form for readers who still need a person. It is off
+by default. Turn it on and an envelope button appears in the docs top bar and
+in the help widget's header. In the docs it opens a slide-over panel; in the
+widget it opens inside the help frame. It is also offered as "Have a question?"
+when a search finds nothing and after a thumbs-down on an Assistant answer,
+with the reader's query filled in as the subject. A signed-in reader isn't
+asked for a name or email: the form shows the address it will reply to. Every
+message records the docs page it was sent from, plus the app page when sent
+from the widget. A half-written message survives a reload until it is sent.
+
+```php
+'contact' => [
+    'enabled' => true,
+    'mail' => ['to' => 'support@example.com'],
+],
+```
+
+A submission goes to every destination you set up, and you need at least one:
+
+- **Email.** `mail.to` takes one address, a comma-separated string, or a list.
+  Reply-To is the visitor, so answering is one click. Set `mail.queue` to
+  `true` to send it through your queue.
+- **Your own code.** Register a callback in a service provider. It runs
+  alongside email, not instead of it. This is also how you post to a help
+  desk, a chat tool, or any other webhook; `toArray()` gives you a ready
+  payload, and its `id` lets the receiver ignore a retry it has already seen.
+
+```php
+use Illuminate\Support\Facades\Http;
+use STS\Docent\Contact\ContactSubmission;
+use STS\Docent\Facades\Docent;
+
+Docent::contact(function (ContactSubmission $submission) {
+    Ticket::open(
+        from: $submission->email,
+        subject: $submission->subject,
+        body: $submission->message,
+        topic: $submission->field('topic'),
+        user: $submission->user,
+    );
+});
+
+Docent::contact(fn (ContactSubmission $submission) => Http::post(
+    config('services.helpdesk.webhook'),
+    $submission->toArray(),
+)->throw());
+```
+
+`Docent::site('admin')->contact(...)` limits a callback to one site. The
+`STS\Docent\Contact\Events\ContactSubmitted` event fires too, but a listener
+doesn't count as a destination: anything can listen to an event, including a
+debugging tool, so it proves nothing about the message reaching a person.
+
+Each destination runs on its own. When one fails, Docent reports the exception
+and still tells the visitor the message was sent if another destination
+worked. When all of them fail, the visitor sees an error and keeps what they
+typed. A callback that throws counts as failed, so call `->throw()` on an HTTP
+request to have a bad response count too.
+
+Add your own fields between the subject and the message. Types are `text`,
+`textarea`, `email`, `url`, `tel`, `select`, and `checkbox`. Values arrive in
+`$submission->fields`.
+
+```php
+'fields' => [
+    ['name' => 'topic', 'label' => 'Topic', 'type' => 'select', 'required' => true,
+     'options' => ['billing' => 'Billing', 'bug' => 'Something is broken']],
+    ['name' => 'order_number', 'label' => 'Order number', 'placeholder' => 'e.g. 10042'],
+],
+```
+
+To keep bots out, the form uses a hidden field only bots fill in, a minimum
+time between loading the page and sending (`min_seconds`, default 3), and a
+rate limit (`throttle`, default 5 per 10 minutes). A submission that fails the
+hidden-field or timing check is dropped while the bot is told it was sent. For
+a captcha, set `captcha.driver` to `turnstile`, `hcaptcha`, or `recaptcha`
+(the v2 checkbox) and add your keys. The captcha script loads only when someone
+opens the form. To use another service, implement
+`STS\Docent\Contact\Captcha\CaptchaProvider` and name your class as the driver.
+
+```php
+'captcha' => [
+    'driver' => 'turnstile',
+    'site_key' => env('DOCENT_CONTACT_CAPTCHA_SITE_KEY'),
+    'secret_key' => env('DOCENT_CONTACT_CAPTCHA_SECRET_KEY'),
+],
+```
+
+To change the wording, set `title` (also the button's label), `description`,
+or `sent_message` in the `contact` config; each site can set its own. Every
+other string in the form, the confirmation, and the email is in the language
+file. Publish it with `php artisan vendor:publish --tag=docent-lang`, or create
+`lang/vendor/docent/en/ui.php` with only the keys you change:
+
+```php
+return [
+    'contact' => [
+        'message_placeholder' => 'Which screen were you on, and what went wrong?',
+        'send' => 'Send to support',
+    ],
+];
+```
+
+Share-link readers never see the form, and its route refuses a share token.
+Run `php artisan docent:check` after setting it up: a bad custom field or
+captcha setting breaks every docs page, since each one draws the form.
+
 ## Privacy-conscious insights
 
 Docent can collect a small, first-party set of signals for improving the help
@@ -446,7 +555,9 @@ The checker walks each selected tree and reports broken internal links, unknown
 values, links, conditions, components, and audiences, nonexistent named routes,
 missing includes and include cycles, missing images, duplicate slugs, heading
 hierarchy jumps, and front matter problems. It also validates the complete site
-map once, reporting invalid defaults, keys, paths, and overlapping routes. Every
+map once, reporting invalid defaults, keys, paths, and overlapping routes. With
+the contact form on, it reports a form with nowhere to send, and custom fields,
+captcha settings, or recipient addresses that would break the form. Every
 report has a file and line number, ready for CI.
 
 The other maintenance commands follow the same selection rule: omitting
@@ -564,9 +675,9 @@ return [
 ```
 
 Configuration resolves in three levels: the site entry, then a top-level shared
-value, then the package default. `theme`, `search`, `ai`, `insights`, `content`,
-`database`, `cache`, `authorization`, and `widget` can therefore be shared or
-overridden per site. Site identity and routing never cascade: `name`,
+value, then the package default. `theme`, `search`, `ai`, `insights`,
+`contact`, `content`, `database`, `cache`, `authorization`, and `widget` can
+therefore be shared or overridden per site. Site identity and routing never cascade: `name`,
 `description`, `route`, `filesystem`, `admin`, `navigation`, and `layouts` must
 live inside the site entry.
 
