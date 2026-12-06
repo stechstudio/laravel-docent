@@ -15,7 +15,9 @@ async function openContact(page) {
 function capturePosts(page) {
     const posts = [];
     page.on('request', (request) => {
-        if (request.method() === 'POST' && new URL(request.url()).pathname === '/docs/_contact') posts.push(request.postDataJSON());
+        if (request.method() === 'POST' && new URL(request.url()).pathname === '/docs/_contact') {
+            posts.push({ ...request.postDataJSON(), sentAt: Date.now() });
+        }
     });
 
     return posts;
@@ -27,13 +29,6 @@ async function fillForm(scope) {
     await scope.getByLabel('Subject', { exact: true }).fill('Missing invoice');
     await scope.getByLabel('Topic', { exact: true }).selectOption('billing');
     await scope.getByLabel('Message', { exact: true }).fill('Last month’s invoice never arrived.');
-}
-
-/* The server quietly drops anything sent sooner than `min_seconds` (3) after
- * the page loaded, and still answers "sent". Wait it out so these tests
- * exercise real delivery rather than the bot path. */
-async function waitOutMinimumTime(page) {
-    await page.waitForTimeout(3100);
 }
 
 test.beforeEach(async ({ page }) => {
@@ -68,10 +63,11 @@ test('server errors appear beside their fields and clear as the reader types', a
 });
 
 test('a sent message shows a confirmation and carries the page it came from', async ({ page }) => {
+    await page.goto('/docs/getting-started/quickstart');
+    const loadedAt = Date.now();
     const posts = capturePosts(page);
     const dialog = await openContact(page);
     await fillForm(dialog);
-    await waitOutMinimumTime(page);
     await dialog.getByRole('button', { name: 'Send message' }).click();
 
     await expect(dialog.getByRole('heading', { name: 'Message sent' })).toBeFocused();
@@ -82,10 +78,13 @@ test('a sent message shows a confirmation and carries the page it came from', as
         fields: { topic: 'billing' },
         mode: 'reader',
         page_slug: 'getting-started/quickstart',
-        website: '',
+        docent_contact_ref: '',
     });
     expect(posts[0].page_url).toMatch(/\/docs\/getting-started\/quickstart$/);
     expect(posts[0].started).toBeTruthy();
+    // Sent straight away, the form holds the request past the server's
+    // three-second bot check rather than letting it be dropped.
+    expect(posts[0].sentAt - loadedAt).toBeGreaterThanOrEqual(3000);
 
     await dialog.getByRole('button', { name: 'Done' }).click();
     await expect(dialog).toBeHidden();
@@ -136,7 +135,6 @@ test('the widget opens the form in the frame and reports the host page', async (
     await expect(dialog).toBeVisible();
 
     await fillForm(dialog);
-    await waitOutMinimumTime(page);
     await dialog.getByRole('button', { name: 'Send message' }).click();
     await expect(dialog.getByRole('heading', { name: 'Message sent' })).toBeVisible();
 
@@ -146,4 +144,27 @@ test('the widget opens the form in the frame and reports the host page', async (
     await dialog.getByRole('button', { name: 'Back to help' }).last().click();
     await expect(dialog).toBeHidden();
     await expect(frame.getByRole('searchbox', { name: 'Search documentation' })).toBeVisible();
+});
+
+test('a captcha loads only when the form opens, is required, and sends its token', async ({ page, context }) => {
+    await context.addCookies([{ name: 'docent_demo_captcha', value: 'demo', url: 'http://127.0.0.1:8000' }]);
+    await page.goto('/docs/getting-started/quickstart');
+    const posts = capturePosts(page);
+
+    await expect(page.locator('script[src*="/demo/captcha.js"]')).toHaveCount(0);
+    const dialog = await openContact(page);
+    const captcha = dialog.locator('[data-demo-captcha]');
+    await expect(captcha).toHaveText('I am human');
+
+    await fillForm(dialog);
+    await dialog.getByRole('button', { name: 'Send message' }).click();
+    await expect(dialog.getByText('Please complete the verification and try again.')).toBeVisible();
+
+    await captcha.click();
+    await expect(captcha).toHaveText('Verified');
+    await expect(dialog.getByText('Please complete the verification and try again.')).toBeHidden();
+    await dialog.getByRole('button', { name: 'Send message' }).click();
+
+    await expect(dialog.getByRole('heading', { name: 'Message sent' })).toBeVisible();
+    expect(posts.map((post) => post.captcha_token)).toEqual(['', 'demo-human']);
 });

@@ -284,9 +284,9 @@ return [
     |
     | An optional contact form, reached from a button in the docs top bar and
     | the help widget's header. A submission goes to every destination you
-    | set up: the email recipients, the webhook, any `Docent::contact()`
-    | callback registered in a service provider, and any listener for the
-    | `ContactSubmitted` event. Set up at least one.
+    | set up: the email recipients, the webhook, and any `Docent::contact()`
+    | callback registered in a service provider. Set up at least one. The
+    | `ContactSubmitted` event fires as well.
     |
     | A signed-in reader is not asked for a name or email; the form replies to
     | the account's own address. Every submission records the docs page it was

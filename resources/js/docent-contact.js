@@ -69,13 +69,14 @@ export function registerDocentContact(Alpine) {
         sentMessage: '',
         error: '',
         errors: {},
-        values: { name: '', email: '', subject: '', message: '', website: '', fields: { ...(config.fields || {}) } },
+        values: { name: '', email: '', subject: '', message: '', docent_contact_ref: '', fields: { ...(config.fields || {}) } },
         captchaState: 'idle',
         captchaToken: '',
         _captchaId: null,
         _captcha: null,
         _invoker: null,
         _persistTimer: null,
+        _loadedAt: Date.now(),
 
         init() {
             this.restoreDraft();
@@ -105,7 +106,7 @@ export function registerDocentContact(Alpine) {
 
         persistDraft() {
             if (this.sent) return;
-            const { website, ...draft } = this.values;
+            const { docent_contact_ref: _trap, ...draft } = this.values;
             try {
                 sessionStorage.setItem(this.draftKey(), JSON.stringify(draft));
             } catch (error) {}
@@ -147,7 +148,7 @@ export function registerDocentContact(Alpine) {
             this.errors = {};
             this.values.subject = '';
             this.values.message = '';
-            this.values.website = '';
+            this.values.docent_contact_ref = '';
             for (const [key, initial] of Object.entries(config.fields || {})) this.values.fields[key] = initial;
             this.resetCaptcha();
             if (focus) this.$nextTick(() => (this.firstEmptyField() || this.$refs.first)?.focus());
@@ -234,6 +235,12 @@ export function registerDocentContact(Alpine) {
             this.sending = true;
             this.error = '';
             this.errors = {};
+
+            // The server takes a send sooner than `minSeconds` after the page
+            // loaded for a bot and drops it. A person with a restored draft
+            // can get there that fast, so hold their send until it is safe.
+            const wait = (config.minSeconds || 0) * 1000 + 300 - (Date.now() - this._loadedAt);
+            if (wait > 0) await new Promise((resolve) => setTimeout(resolve, wait));
 
             let response;
             let data = {};

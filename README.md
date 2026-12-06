@@ -405,9 +405,10 @@ Docent::contact(function (ContactSubmission $submission) {
 });
 ```
 
-`Docent::site('admin')->contact(...)` limits a callback to one site. A listener
-for the `STS\Docent\Contact\Events\ContactSubmitted` event also counts as a
-destination.
+`Docent::site('admin')->contact(...)` limits a callback to one site. The
+`STS\Docent\Contact\Events\ContactSubmitted` event fires too, but a listener
+doesn't count as a destination: anything can listen to an event, including a
+debugging tool, so it proves nothing about the message reaching a person.
 
 Each destination runs on its own. When one fails, Docent reports the exception
 and still tells the visitor the message was sent if another destination

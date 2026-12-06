@@ -89,7 +89,7 @@ it('replies to a signed-in reader’s own address, whatever was posted', functio
 });
 
 it('pretends to accept a submission that filled the honeypot', function () {
-    $this->postJson('/docs/_contact', $this->contactPayload(['website' => 'https://spam.test']))
+    $this->postJson('/docs/_contact', $this->contactPayload(['docent_contact_ref' => 'https://spam.test']))
         ->assertOk()
         ->assertJson(['message' => __('docent::ui.contact.sent')]);
 
@@ -112,7 +112,7 @@ it('skips the timing check when min_seconds is zero', function () {
     Mail::assertSentCount(1);
 });
 
-it('runs global and site callbacks, and fires the event, alongside email', function () {
+it('runs global and site callbacks alongside email, then fires the event', function () {
     Event::fake([ContactSubmitted::class]);
     $calls = [];
     Docent::contact(function (ContactSubmission $submission) use (&$calls) {
@@ -144,12 +144,15 @@ it('accepts a callback as the only destination', function () {
 
 it('fails loudly when there is nowhere to send a submission', function () {
     config(['docent.contact.mail.to' => false]);
+    // A listener is not a destination, even a catch-all one like Telescope's.
+    Event::listen('*', fn () => null);
 
     $this->postJson('/docs/_contact', $this->contactPayload())->assertStatus(500);
 });
 
 it('tells the visitor it failed when every destination fails', function () {
     config(['docent.contact.mail.to' => false]);
+    Event::listen('*', fn () => null);
     Docent::contact(fn () => throw new RuntimeException('Ticketing is down'));
 
     $this->postJson('/docs/_contact', $this->contactPayload())

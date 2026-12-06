@@ -30,18 +30,18 @@ use STS\Docent\Sites\SiteConfig;
  * and where a submission goes.
  *
  * A submission goes to every configured destination — `Docent::contact()`
- * callbacks, `ContactSubmitted` listeners, email, and the webhook. Each runs
- * on its own, so one failing does not stop the others, and the visitor is
- * told it was sent when at least one succeeded. Failures still reach
- * exception reporting.
+ * callbacks, email, and the webhook — then fires `ContactSubmitted`. Each
+ * runs on its own, so one failing does not stop the others, and the visitor
+ * is told it was sent when at least one destination succeeded. Failures
+ * still reach exception reporting.
  */
 final class ContactForm
 {
     /**
-     * The honeypot input's name. It sits outside `fields[...]`, where custom
-     * fields live, so a host can still define its own `website` field.
+     * The honeypot input's name: one no autofill profile or password manager
+     * maps to, so a real visitor's browser never fills it in for them.
      */
-    public const HONEYPOT = 'website';
+    public const HONEYPOT = 'docent_contact_ref';
 
     /** @var ?list<ContactField> */
     private ?array $fields = null;
@@ -299,11 +299,7 @@ final class ContactForm
             $destinations[] = fn (): mixed => $this->queued() ? Bus::dispatch($job) : Bus::dispatchSync($job);
         }
 
-        // Listening to the event counts as a destination; the event fires
-        // either way, but with no listener it delivers nowhere.
-        $listened = Event::hasListeners(ContactSubmitted::class);
-
-        if ($destinations === [] && ! $listened) {
+        if ($destinations === []) {
             throw new LogicException("The Docent contact form for site [{$this->config->key}] has nowhere to send submissions. Set contact.mail.to or contact.webhook.url, or register a handler with Docent::contact().");
         }
 
@@ -313,9 +309,12 @@ final class ContactForm
             $delivered = $this->attempt($destination) || $delivered;
         }
 
-        $announced = $this->attempt(static fn (): mixed => event(new ContactSubmitted($submission)));
+        // The event is a notification, never a destination: anything can
+        // listen to it — a wildcard debugging listener included — so a
+        // listener proves nothing about the message reaching a person.
+        $this->attempt(static fn (): mixed => event(new ContactSubmitted($submission)));
 
-        return $delivered || ($listened && $announced);
+        return $delivered;
     }
 
     /**
@@ -342,6 +341,7 @@ final class ContactForm
      *     mode: string,
      *     site: string,
      *     started: string,
+     *     minSeconds: int,
      *     pageUrl: ?string,
      *     captcha: ?array{script: string, global: string, site_key: string},
      *     fields: array<string, string|bool>,
@@ -360,6 +360,7 @@ final class ContactForm
             'mode' => $mode,
             'site' => $this->config->key,
             'started' => $this->startedToken(),
+            'minSeconds' => $this->minimumSeconds(),
             'pageUrl' => $pageUrl,
             'captcha' => $this->captcha()?->widget(),
             'fields' => $fields,

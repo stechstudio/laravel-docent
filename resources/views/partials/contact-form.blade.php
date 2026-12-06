@@ -121,8 +121,8 @@
             @if($contactForm->honeypot())
                 {{-- Bots fill every field; people never see this one. --}}
                 <div class="sr-only" aria-hidden="true">
-                    <label for="docent-contact-website-{{ $contactWidget ? 'w' : 'r' }}">{{ __('docent::ui.contact.honeypot') }}</label>
-                    <input id="docent-contact-website-{{ $contactWidget ? 'w' : 'r' }}" x-model="values.website" type="text" name="{{ \STS\Docent\Contact\ContactForm::HONEYPOT }}" tabindex="-1" autocomplete="off">
+                    <label for="docent-contact-ref-{{ $contactWidget ? 'w' : 'r' }}">{{ __('docent::ui.contact.honeypot') }}</label>
+                    <input id="docent-contact-ref-{{ $contactWidget ? 'w' : 'r' }}" x-model="values.docent_contact_ref" type="text" name="{{ \STS\Docent\Contact\ContactForm::HONEYPOT }}" tabindex="-1" autocomplete="off">
                 </div>
             @endif
 
