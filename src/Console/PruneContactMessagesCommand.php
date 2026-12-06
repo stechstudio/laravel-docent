@@ -36,7 +36,7 @@ final class PruneContactMessagesCommand extends Command
                 throw new LogicException("The Docent site [{$key}] did not provide a contact form.");
             }
 
-            if ($form->inboxEnabled()) {
+            if ($form->storesMessages()) {
                 $deleted += $form->pruneMessages($retention);
             }
         }

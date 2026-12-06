@@ -385,6 +385,8 @@ A submission goes to every destination you set up, and you need at least one:
 - **Email.** `mail.to` takes one address, a comma-separated string, or a list.
   Reply-To is the visitor, so answering is one click. Set `mail.queue` to
   `true` to send it through your queue.
+- **The admin inbox.** Keep every message for a Messages page in the admin
+  panel. See [Keeping messages in the admin](#keeping-messages-in-the-admin).
 - **Your own code.** Register a callback in a service provider. It runs
   alongside email, not instead of it. This is also how you post to a help
   desk, a chat tool, or any other webhook; `toArray()` gives you a ready

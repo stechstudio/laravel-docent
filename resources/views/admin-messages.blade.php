@@ -35,7 +35,7 @@
                        @if($status === $key) aria-current="page" @endif>
                         {{ $label }}
                         @if($key !== 'all')
-                            <span class="dax-tab-badge tabular-nums">{{ number_format($counts[$key]) }}</span>
+                            <span class="ml-1 rounded-full bg-[var(--docent-panel)] px-1.5 text-[11px] font-semibold tabular-nums text-[var(--docent-muted)]">{{ number_format($counts[$key]) }}</span>
                         @endif
                     </a>
                 @endforeach
@@ -108,7 +108,7 @@
             </nav>
         @endif
 
-        <p class="text-xs leading-5 text-[var(--docent-faint)]">Messages are deleted {{ $retention }} days after they arrive.</p>
+        <p class="text-xs leading-5 text-[var(--docent-faint)]">Messages older than {{ $retention }} days are deleted when a new one arrives and whenever <code class="font-mono">docent:contact:prune</code> runs.</p>
     </main>
 </body>
 </html>

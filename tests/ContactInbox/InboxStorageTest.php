@@ -106,3 +106,24 @@ it('prunes from the command with an override', function () {
     expect(Artisan::output())->toContain('Pruned 1 Docent contact message.')
         ->and(ContactMessage::query()->count())->toBe(1);
 });
+
+it('still prunes a site after its inbox is turned off', function () {
+    $this->storeMessage(['created_at' => now()->subDays(100)]);
+    config(['docent.contact.inbox.enabled' => false]);
+    $this->resetDocentScope();
+
+    Artisan::call('docent:contact:prune');
+
+    expect(ContactMessage::query()->count())->toBe(0);
+});
+
+it('caps a signed-in reader’s name and email to the columns', function () {
+    $user = $this->memberUser();
+    $user->name = str_repeat('N', 300);
+
+    $this->actingAs($user)
+        ->postJson('/docs/_contact', $this->contactPayload(['name' => null, 'email' => null]))
+        ->assertOk();
+
+    expect(mb_strlen(ContactMessage::query()->sole()->name))->toBe(255);
+});

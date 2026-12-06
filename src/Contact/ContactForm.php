@@ -14,6 +14,7 @@ use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use InvalidArgumentException;
 use LogicException;
@@ -398,6 +399,16 @@ final class ContactForm
             ->all();
     }
 
+    /**
+     * Whether this site has a message table to prune. True even after the
+     * inbox is turned off, so messages kept earlier still expire.
+     */
+    public function storesMessages(): bool
+    {
+        return (bool) $this->config->get('database.enabled', false)
+            && Schema::connection($this->connection())->hasTable('docent_contact_messages');
+    }
+
     /** Deletes this site's stored messages older than the retention window. */
     public function pruneMessages(?int $days = null): int
     {
@@ -503,8 +514,10 @@ final class ContactForm
         $this->messages()->create([
             'site' => $this->config->key,
             'message_id' => $submission->id,
-            'name' => $submission->name,
-            'email' => $submission->email,
+            // A signed-in reader's name and email come from the host's user
+            // model rather than validation, so cap them to the columns.
+            'name' => mb_substr($submission->name, 0, 255),
+            'email' => mb_substr($submission->email, 0, 255),
             'subject' => $submission->subject,
             'message' => $submission->message,
             'fields' => $data['fields'] === [] ? null : $data['fields'],
