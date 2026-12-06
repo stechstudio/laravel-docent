@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { expectNoSeriousAxeViolations, loginAs, logout, openAssistant, openWidget } from './helpers.js';
+import { askQuestion, expectNoSeriousAxeViolations, loginAs, logout, openAssistant, openSearch, openWidget, searchDialog } from './helpers.js';
 
 const panel = '[data-docent-contact] [role="dialog"]';
 
@@ -167,4 +167,39 @@ test('a captcha loads only when the form opens, is required, and sends its token
 
     await expect(dialog.getByRole('heading', { name: 'Message sent' })).toBeVisible();
     expect(posts.map((post) => post.captcha_token)).toEqual(['', 'demo-human']);
+});
+
+test('a search with no results offers the form, with the query as the subject', async ({ page }) => {
+    const search = await openSearch(page);
+    await search.getByRole('textbox', { name: 'Search documentation' }).fill('zzqx flux capacitor');
+    await search.locator('[data-docent-contact-handoff]').click();
+
+    const dialog = page.locator(panel);
+    await expect(dialog).toBeVisible();
+    await expect(page.locator(searchDialog)).toBeHidden();
+    await expect(dialog.getByLabel('Subject', { exact: true })).toHaveValue('zzqx flux capacitor');
+});
+
+test('an unhelpful Assistant answer offers the form, with the question as the subject', async ({ page }) => {
+    const assistant = await openAssistant(page);
+    await askQuestion(assistant, 'How do I add a video?');
+
+    await expect(assistant.locator('[data-docent-contact-handoff]')).toBeHidden();
+    await assistant.getByRole('button', { name: 'Not helpful' }).last().click();
+    await assistant.locator('[data-docent-contact-handoff]').last().click();
+
+    const dialog = page.locator(panel);
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByLabel('Subject', { exact: true })).toHaveValue('How do I add a video?');
+});
+
+test('a widget search with no results offers the form', async ({ page }) => {
+    await page.goto('/');
+    const frame = await openWidget(page);
+    await frame.getByRole('searchbox', { name: 'Search documentation' }).fill('zzqx flux capacitor');
+    await frame.locator('[data-docent-contact-handoff]').click();
+
+    const dialog = frame.locator('[data-docent-contact][role="dialog"]');
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByLabel('Subject', { exact: true })).toHaveValue('zzqx flux capacitor');
 });

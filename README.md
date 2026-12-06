@@ -366,10 +366,12 @@ index as search—no vector database or external search service is required.
 Docent can add a contact form for readers who still need a person. It is off
 by default. Turn it on and an envelope button appears in the docs top bar and
 in the help widget's header. In the docs it opens a slide-over panel; in the
-widget it opens inside the help frame. A signed-in reader isn't asked for a
-name or email: the form shows the address it will reply to. Every message
-records the docs page it was sent from, plus the app page when sent from the
-widget. A half-written message survives a reload until it is sent.
+widget it opens inside the help frame. It is also offered as "Still stuck?"
+when a search finds nothing and after a thumbs-down on an Assistant answer,
+with the reader's query filled in as the subject. A signed-in reader isn't
+asked for a name or email: the form shows the address it will reply to. Every
+message records the docs page it was sent from, plus the app page when sent
+from the widget. A half-written message survives a reload until it is sent.
 
 ```php
 'contact' => [

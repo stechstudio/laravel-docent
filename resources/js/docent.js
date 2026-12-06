@@ -84,6 +84,12 @@ Alpine.data('docentSearch', (searchUrl, assistantEnabled = false) => ({
         return this.assistantEnabled && this.query.trim() !== '';
     },
 
+    contactSupport() {
+        const invoker = this._previousFocus;
+        this.hide(false);
+        window.dispatchEvent(new CustomEvent('docent:contact-open', { detail: { subject: this.query, invoker } }));
+    },
+
     show() {
         this._previousFocus = document.activeElement;
         this.reset();
@@ -340,6 +346,11 @@ Alpine.data('docentWidgetSearch', (searchUrl, assistantEnabled = false) => ({
         window.dispatchEvent(new CustomEvent('docent:assistant-open', { detail: { question, mode: 'widget' } }));
     },
 
+    contactSupport() {
+        this.completeNoClick();
+        window.dispatchEvent(new CustomEvent('docent:contact-open', { detail: { subject: this.query, invoker: this.$refs.input } }));
+    },
+
     completeInsight(event, targetSlug = null) {
         if (!this.insightId || this.insightCompleted) return;
         this.insightCompleted = true;
@@ -492,7 +503,10 @@ Alpine.data('docentFrame', () => ({
 
     trap(event) {
         if (!this.open || !this.$refs.dialog) return;
-        const focusable = Array.from(this.$refs.dialog.querySelectorAll('button, [href], [tabindex]:not([tabindex="-1"])'));
+        // Only what the reader can see: the empty state's hidden contact
+        // button must not become the far end of the loop.
+        const focusable = Array.from(this.$refs.dialog.querySelectorAll('button, [href], [tabindex]:not([tabindex="-1"])'))
+            .filter((element) => element.getClientRects().length > 0);
         if (focusable.length === 0) {
             event.preventDefault();
             this.$refs.dialog.focus();

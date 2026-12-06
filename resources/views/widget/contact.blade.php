@@ -3,7 +3,7 @@
     returning to whatever was underneath (a page, search, or the Assistant).
 --}}
 <div x-data="docentContact(@js($docent->contactForm()->browserConfig($docent->route('contact', ['mode' => 'widget']), 'widget', $fullDocsUrl ?? null)))" data-docent-contact
-     @docent:contact-open.window="openContact()" @keydown.escape.window="open && close()"
+     @docent:contact-open.window="openContact($event.detail)" @keydown.escape.window="open && close()"
      x-show="open" x-cloak x-ref="panel" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="docent-contact-title" @keydown.tab="trap($event)"
      x-transition:enter="transition ease-out duration-200" x-transition:enter-start="translate-x-8 opacity-0" x-transition:enter-end="translate-x-0 opacity-100"
      x-transition:leave="transition ease-in duration-150" x-transition:leave-start="translate-x-0 opacity-100" x-transition:leave-end="translate-x-8 opacity-0"

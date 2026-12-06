@@ -119,9 +119,13 @@ export function registerDocentContact(Alpine) {
             } catch (error) {}
         },
 
-        openContact() {
+        /* Search and the Assistant open the form with what the reader was
+         * asking, so they don't have to type it again. */
+        openContact(detail = {}) {
             if (this.open) return;
-            this._invoker = document.activeElement;
+            const subject = String(detail?.subject || '').trim().replace(/\s+/g, ' ').slice(0, 255);
+            if (subject && this.values.subject === '' && !this.sent) this.values.subject = subject;
+            this._invoker = detail?.invoker || document.activeElement;
             this.open = true;
             this.lockBody(true);
             this.renderCaptcha();

@@ -95,3 +95,8 @@ it('lets each site set its own text', function () {
         ->and(Docent::site('admin')->contactForm()->text('title'))->toBe('Ask the platform team')
         ->and(Docent::site('admin')->contactForm()->text('sent_message'))->toBe(__('docent::ui.contact.sent'));
 });
+
+it('offers the form from search with no results, in the docs and the widget', function () {
+    $this->get('/docs/welcome')->assertSee('data-docent-contact-handoff', false)->assertSee(__('docent::ui.contact.still_stuck'));
+    $this->get('/docs/_widget')->assertSee('data-docent-contact-handoff', false);
+});

@@ -93,6 +93,7 @@ return [
     ],
     'contact' => [
         'title' => 'Contact support',
+        'still_stuck' => 'Still stuck?',
         'description' => 'Tell us what you need and we’ll reply by email.',
         'close' => 'Close',
         'back' => 'Back to help',

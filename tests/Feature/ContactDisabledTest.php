@@ -7,3 +7,7 @@ it('has no contact route or button by default', function () {
 
     $this->get('/docs')->assertOk()->assertDontSee('docent:contact-open');
 });
+
+it('offers no contact link from search when the form is off', function () {
+    $this->get('/docs/welcome')->assertDontSee('data-docent-contact-handoff', false);
+});
