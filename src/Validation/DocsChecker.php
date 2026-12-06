@@ -6,6 +6,7 @@ namespace STS\Docent\Validation;
 
 use STS\Docent\Validation\Checks\AiCorpusSizeCheck;
 use STS\Docent\Validation\Checks\BrokenLinkCheck;
+use STS\Docent\Validation\Checks\ContactConfigCheck;
 use STS\Docent\Validation\Checks\ContentComponentCheck;
 use STS\Docent\Validation\Checks\DescriptionLengthCheck;
 use STS\Docent\Validation\Checks\DuplicateSlugCheck;
@@ -52,6 +53,7 @@ final class DocsChecker
             new FrontMatterCheck,
             new RedirectCheck,
             new AiCorpusSizeCheck,
+            new ContactConfigCheck,
             new DuplicateSlugCheck,
             new BrokenLinkCheck,
             new GatedLinkCheck,

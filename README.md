@@ -465,6 +465,8 @@ return [
 ```
 
 Share-link readers never see the form, and its route refuses a share token.
+Run `php artisan docent:check` after setting it up: a bad custom field or
+captcha setting breaks every docs page, since each one draws the form.
 
 ## Privacy-conscious insights
 
@@ -551,7 +553,9 @@ The checker walks each selected tree and reports broken internal links, unknown
 values, links, conditions, components, and audiences, nonexistent named routes,
 missing includes and include cycles, missing images, duplicate slugs, heading
 hierarchy jumps, and front matter problems. It also validates the complete site
-map once, reporting invalid defaults, keys, paths, and overlapping routes. Every
+map once, reporting invalid defaults, keys, paths, and overlapping routes. With
+the contact form on, it reports a form with nowhere to send, and custom fields,
+captcha settings, or recipient addresses that would break the form. Every
 report has a file and line number, ready for CI.
 
 The other maintenance commands follow the same selection rule: omitting
