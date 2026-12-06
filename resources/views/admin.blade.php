@@ -54,6 +54,15 @@
             </div>
 
             <div class="ml-auto flex items-center gap-1">
+                @if($openMessages !== null)
+                    <a href="{{ $docent->route('admin.messages') }}" class="dax-btn dax-btn-ghost gap-1.5 text-[13px]" data-docent-admin-messages>
+                        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>
+                        Messages
+                        @if($openMessages > 0)
+                            <span class="rounded-full bg-[var(--docent-accent)] px-1.5 text-[11px] font-semibold leading-[1.15rem] tabular-nums text-white"><span class="sr-only">, </span>{{ $openMessages > 99 ? '99+' : $openMessages }}<span class="sr-only"> open</span></span>
+                        @endif
+                    </a>
+                @endif
                 @if($docent->config('insights.enabled', false))
                     <a href="{{ $docent->route('admin.insights') }}" class="dax-btn dax-btn-ghost gap-1.5 text-[13px]">
                         <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V9"/><path d="M10 19V5"/><path d="M16 19v-7"/><path d="M22 19V3"/></svg>

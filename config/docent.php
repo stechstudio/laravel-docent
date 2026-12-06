@@ -320,6 +320,19 @@ return [
             'queue' => false,
         ],
 
+        // Keep every message in Docent's database and read it in the admin
+        // panel under Messages. Needs `database.enabled` and the migrations.
+        // Reading messages takes the admin gate plus `gate`, which admits
+        // nobody until you define it, so an editor doesn't see customer
+        // emails by default. Messages older than `retention_days` are deleted
+        // as new ones arrive; schedule `docent:contact:prune` to enforce it on
+        // a quiet site too.
+        'inbox' => [
+            'enabled' => false,
+            'gate' => 'viewDocentInbox',
+            'retention_days' => 90,
+        ],
+
         // none, turnstile, hcaptcha, recaptcha (v2 checkbox), or the class
         // name of your own STS\Docent\Contact\Captcha\CaptchaProvider. The
         // captcha script loads only when someone opens the form.

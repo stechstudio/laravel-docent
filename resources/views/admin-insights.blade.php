@@ -87,6 +87,10 @@
             @include('docent::partials.admin.insight-list', ['title' => 'Negative feedback', 'description' => 'Answers readers marked as not helpful.', 'rows' => $summary['negative_feedback'], 'valueLabel' => 'ratings'])
         </div>
 
+        @if(($messagePages ?? null) !== null)
+            @include('docent::partials.admin.insight-list', ['title' => 'Pages that lead to messages', 'description' => 'Where readers were when they wrote to support. A page near the top may be missing an answer.', 'rows' => $messagePages, 'valueLabel' => 'messages'])
+        @endif
+
         <aside class="rounded-xl border border-[var(--docent-border)] bg-[var(--docent-panel)]/45 p-5 text-sm text-[var(--docent-muted)]">
             <p class="font-semibold text-[var(--docent-strong)]">Privacy and retention</p>
             <p class="mt-1 leading-6">Query text is redacted and capped at 500 characters before storage. Schedule <code class="rounded bg-[var(--docent-panel)] px-1.5 py-0.5 font-mono text-xs text-[var(--docent-fg)]">docent:insights:prune</code> to enforce the configured {{ $docent->config('insights.retention_days', 90) }}-day retention window.</p>

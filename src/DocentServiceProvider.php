@@ -27,6 +27,7 @@ use STS\Docent\Console\ClearCommand;
 use STS\Docent\Console\GuideCommand;
 use STS\Docent\Console\InstallCommand;
 use STS\Docent\Console\MakeCommand;
+use STS\Docent\Console\PruneContactMessagesCommand;
 use STS\Docent\Console\PruneInsightsCommand;
 use STS\Docent\Contact\ContactForm;
 use STS\Docent\Content\AgentFeed;
@@ -43,6 +44,7 @@ use STS\Docent\Http\Controllers\Admin\GroupController;
 use STS\Docent\Http\Controllers\Admin\IconController;
 use STS\Docent\Http\Controllers\Admin\InsightsController as AdminInsightsController;
 use STS\Docent\Http\Controllers\Admin\InsightsExportController;
+use STS\Docent\Http\Controllers\Admin\MessagesController;
 use STS\Docent\Http\Controllers\Admin\MetaController;
 use STS\Docent\Http\Controllers\Admin\PageController as AdminPageController;
 use STS\Docent\Http\Controllers\Admin\PageStateController;
@@ -161,8 +163,14 @@ final class DocentServiceProvider extends ServiceProvider
             $this->publishes([__DIR__.'/../lang' => lang_path('vendor/docent')], 'docent-lang');
             $this->publishes([__DIR__.'/../resources/dist' => public_path('vendor/docent')], 'docent-assets');
             $this->publishesMigrations([__DIR__.'/../database/migrations' => database_path('migrations')], 'docent-migrations');
+            // Laravel re-dates migrations as it publishes them, so publishing
+            // `docent-migrations` again would copy every older table a second
+            // time. Existing installs take tables added later by their own tag.
+            $this->publishesMigrations([
+                __DIR__.'/../database/migrations/2026_12_06_000000_create_docent_contact_messages_table.php' => database_path('migrations/2026_12_06_000000_create_docent_contact_messages_table.php'),
+            ], 'docent-contact-migrations');
 
-            $this->commands([InstallCommand::class, ClearCommand::class, CheckCommand::class, GuideCommand::class, MakeCommand::class, PruneInsightsCommand::class]);
+            $this->commands([InstallCommand::class, ClearCommand::class, CheckCommand::class, GuideCommand::class, MakeCommand::class, PruneInsightsCommand::class, PruneContactMessagesCommand::class]);
         }
 
         $this->registerAboutCommand();
@@ -369,6 +377,18 @@ final class DocentServiceProvider extends ServiceProvider
             Route::get('api/icons', IconController::class)->name('admin.icons');
             Route::post('api/preview', PreviewController::class)->name('admin.preview');
             Route::post('api/uploads', UploadController::class)->name('admin.uploads');
+
+            // Stored contact messages hold customer names and emails, so the
+            // controller also checks the inbox gate (see ContactForm).
+            if ($site->get('contact.inbox.enabled', false)) {
+                Route::prefix('messages')->group(function (): void {
+                    Route::get('/', [MessagesController::class, 'index'])->name('admin.messages');
+                    Route::get('{message}', [MessagesController::class, 'show'])->whereNumber('message')->name('admin.messages.show');
+                    Route::post('{message}/handled', [MessagesController::class, 'handle'])->whereNumber('message')->name('admin.messages.handle');
+                    Route::post('{message}/reopen', [MessagesController::class, 'reopen'])->whereNumber('message')->name('admin.messages.reopen');
+                    Route::delete('{message}', [MessagesController::class, 'destroy'])->whereNumber('message')->name('admin.messages.destroy');
+                });
+            }
 
             if ($site->get('insights.enabled', false)) {
                 Route::get('insights', AdminInsightsController::class)->name('admin.insights');

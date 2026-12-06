@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace STS\Docent\Http\Controllers\Admin;
 
 use Illuminate\View\View;
+use STS\Docent\Contact\ContactForm;
 use STS\Docent\DocentManager;
 
 /**
@@ -16,10 +17,14 @@ final class AdminController
 {
     public function __construct(
         private readonly DocentManager $docent,
+        private readonly ContactForm $form,
     ) {}
 
     public function __invoke(): View
     {
-        return view('docent::admin', ['docent' => $this->docent]);
+        return view('docent::admin', [
+            'docent' => $this->docent,
+            'openMessages' => $this->form->inboxReadable() ? $this->form->messages()->whereNull('handled_at')->count() : null,
+        ]);
     }
 }
