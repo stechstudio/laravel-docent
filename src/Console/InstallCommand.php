@@ -15,7 +15,7 @@ use STS\Docent\Sites\SiteRegistry;
  */
 final class InstallCommand extends Command
 {
-    protected $signature = 'docent:install {--with-database : Also show how to turn on the database store}';
+    protected $signature = 'docent:install {--with-database : Also publish the database store migrations}';
 
     protected $description = 'Install Docent: publish config and scaffold starter docs';
 
@@ -32,6 +32,10 @@ final class InstallCommand extends Command
 
         $withDatabase = (bool) $this->option('with-database');
 
+        if ($withDatabase) {
+            $this->call('vendor:publish', ['--tag' => 'docent-migrations']);
+        }
+
         $this->newLine();
         $this->components->info('Docent installed.');
         $this->components->bulletList([
@@ -41,8 +45,8 @@ final class InstallCommand extends Command
             'Told your coding agent about Docent in AGENTS.md — it will run docent:guide before writing docs',
             'Visit /'.$docent->config('route.prefix', 'docs').' to browse',
             ...$withDatabase ? [
+                'Run `php artisan migrate` to create the docent_pages tables',
                 'Set `docent.database.enabled` to true to compose the database store over your files',
-                'Then run `php artisan migrate` to create its tables',
             ] : [],
         ]);
 

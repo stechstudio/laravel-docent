@@ -139,3 +139,52 @@ it('falls back to the shared connection for a published copy no site needs', fun
 
     expect(app(DocentMigrations::class)->connections('docent_pages'))->toBe(['docent_alt']);
 });
+
+it('leaves tables alone that exist without a migration record, keeping their rows', function () {
+    config(['docent.database.enabled' => true, 'docent.contact.inbox.enabled' => true]);
+    DB::table('docent_insight_events')->insert(['event_id' => 'e1', 'category' => 'pages', 'event' => 'viewed', 'surface' => 'reader']);
+    DB::table('migrations')->where('migration', 'like', '%_create_docent_%')->delete();
+
+    $migrator = freshMigrator();
+    $migrator->run($migrator->paths());
+
+    expect(DB::table('docent_insight_events')->count())->toBe(1)
+        ->and(DB::table('migrations')->where('migration', 'like', '%_create_docent_%')->count())->toBe(5);
+});
+
+it('finds a published copy in another migration folder or file the app registered', function () {
+    config(['docent.database.enabled' => true]);
+    $directory = sys_get_temp_dir().'/docent-published-'.uniqid();
+    File::ensureDirectoryExists($directory);
+    File::put($file = $directory.'/2025_03_04_101010_create_docent_pages_table.php', '<?php');
+
+    try {
+        $tables = static fn (array $paths): array => array_map(
+            static fn (string $path): string => (string) preg_replace('/^.*_create_(\w+)_table\.php$/', '$1', $path),
+            app(DocentMigrations::class)->files($paths),
+        );
+
+        expect($tables([$directory]))->not->toContain('docent_pages')->toContain('docent_page_revisions')
+            ->and($tables([$file]))->not->toContain('docent_pages')->toContain('docent_page_revisions');
+    } finally {
+        File::deleteDirectory($directory);
+    }
+});
+
+it('creates every table on a connection a site moved to, as the README shows', function () {
+    config([
+        'database.connections.docent_alt' => ['driver' => 'sqlite', 'database' => ':memory:', 'prefix' => ''],
+        'docent.database.enabled' => true,
+        'docent.sites.docs.database.connection' => 'docent_alt',
+    ]);
+
+    $this->artisan('migrate', [
+        '--database' => 'docent_alt',
+        '--path' => dirname(__DIR__, 3).'/database/migrations',
+        '--realpath' => true,
+    ])->assertSuccessful();
+
+    foreach (['docent_pages', 'docent_page_revisions', 'docent_ai_questions', 'docent_insight_events', 'docent_contact_messages'] as $table) {
+        expect(Schema::connection('docent_alt')->hasTable($table))->toBeTrue();
+    }
+});

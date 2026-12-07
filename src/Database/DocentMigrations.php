@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace STS\Docent\Database;
 
+use Closure;
 use Illuminate\Contracts\Config\Repository;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
 use LogicException;
 use STS\Docent\Sites\SiteConfig;
 
@@ -42,9 +45,33 @@ final class DocentMigrations
     }
 
     /**
-     * The connections a migration creates its table on: every connection a
-     * site using the table reads from. A published copy run while no site uses
-     * the table falls back to the shared connection. Null means the default.
+     * Creates a table on each connection that needs it. A connection that
+     * already has the table is left alone, so tables made some other way
+     * (squashed, hand-made, or published under another name) don't stop
+     * `migrate`.
+     *
+     * @param  Closure(Blueprint): void  $blueprint
+     */
+    public function create(string $table, Closure $blueprint): void
+    {
+        foreach ($this->connections($table) as $connection) {
+            if (! Schema::connection($connection)->hasTable($table)) {
+                Schema::connection($connection)->create($table, $blueprint);
+            }
+        }
+    }
+
+    public function drop(string $table): void
+    {
+        foreach ($this->connections($table) as $connection) {
+            Schema::connection($connection)->dropIfExists($table);
+        }
+    }
+
+    /**
+     * The connections a table belongs on: every connection a site using the
+     * table reads from. A published copy run while no site uses the table
+     * falls back to the shared connection. Null means the default.
      *
      * @return list<string|null>
      */

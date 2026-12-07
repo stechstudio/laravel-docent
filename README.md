@@ -749,8 +749,11 @@ database pages, insights, the Assistant's question log, or the contact inbox.
 Turn the feature on, then run `php artisan migrate`. Turning another feature on
 later works the same way, and an app that never turns one on gets no tables.
 
-Each table goes on the `database.connection` of every site that uses it. If you
-later point a site at a new connection, create the tables there yourself:
+Each table goes on the `database.connection` of every site that uses it. A
+connection that already has a table keeps it, so tables you made another way
+don't stop `migrate`. If you later point a site at a new connection, create
+the tables there yourself. This command creates every Docent table on that
+connection:
 
 ```bash
 php artisan migrate --database=docs_db --path=vendor/stechstudio/laravel-docent/database/migrations

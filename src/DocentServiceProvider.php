@@ -168,11 +168,13 @@ final class DocentServiceProvider extends ServiceProvider
             // for the features a site turns on. A published copy replaces the
             // package's, for apps that want to own the files.
             $this->publishesMigrations([__DIR__.'/../database/migrations' => database_path('migrations')], 'docent-migrations');
-            $this->callAfterResolving('migrator', function (Migrator $migrator): void {
+            // Wait until every provider has booted, so the paths app providers
+            // add (where a published copy may live) are there to check.
+            $this->app->booted(fn () => $this->callAfterResolving('migrator', function (Migrator $migrator): void {
                 foreach ($this->app->make(DocentMigrations::class)->files($migrator->paths()) as $file) {
                     $migrator->path($file);
                 }
-            });
+            }));
 
             $this->commands([InstallCommand::class, ClearCommand::class, CheckCommand::class, GuideCommand::class, MakeCommand::class, PruneInsightsCommand::class, PruneContactMessagesCommand::class]);
         }
