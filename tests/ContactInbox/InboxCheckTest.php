@@ -31,7 +31,7 @@ it('flags a missing table, which would fail every message', function () {
     $issues = inboxIssues();
 
     expect(array_column($issues, 'check'))->toBe(['contact-config'])
-        ->and($issues[0]['message'])->toContain('migrations');
+        ->and($issues[0]['message'])->toContain('php artisan migrate');
 });
 
 it('warns when nobody could read the messages', function () {

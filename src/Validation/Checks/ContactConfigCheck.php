@@ -63,13 +63,13 @@ final class ContactConfigCheck implements Check
     private function inbox(mixed $database, mixed $connection, bool $admin, string $gate): iterable
     {
         if (! $database) {
-            yield Issue::error('contact-config', 'docent.contact', 'docent.contact.inbox needs Docent\'s database. Set docent.database.enabled and run the migrations.');
+            yield Issue::error('contact-config', 'docent.contact', 'docent.contact.inbox needs Docent\'s database. Set docent.database.enabled, then run php artisan migrate.');
 
             return;
         }
 
         if (! Schema::connection(is_string($connection) ? $connection : null)->hasTable('docent_contact_messages')) {
-            yield Issue::error('contact-config', 'docent.contact', 'docent.contact.inbox is on but the docent_contact_messages table is missing, so every message would fail. Publish and run its migration: php artisan vendor:publish --tag=docent-contact-migrations && php artisan migrate.');
+            yield Issue::error('contact-config', 'docent.contact', 'docent.contact.inbox is on but the docent_contact_messages table is missing, so every message would fail. Run php artisan migrate to create it.');
         }
 
         if (! $admin) {

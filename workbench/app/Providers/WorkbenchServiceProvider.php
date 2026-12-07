@@ -111,9 +111,6 @@ class WorkbenchServiceProvider extends ServiceProvider
             }
         });
 
-        // The database store is opt-in, so its migrations load only for the demo.
-        $this->loadMigrationsFrom(dirname(__DIR__, 3).'/database/migrations');
-
         // Demo gates: only the account owner may manage billing or view reports.
         Gate::define('billing.manage', fn (?User $user) => $user?->email === 'admin@acme.test');
         Gate::define('reports.view', fn (?User $user) => $user?->email === 'admin@acme.test');

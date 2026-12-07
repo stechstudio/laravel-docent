@@ -21,8 +21,8 @@ abstract class TestCase extends Orchestra
 
     protected function defineDatabaseMigrations(): void
     {
-        // The database store is opt-in and not auto-loaded; tests that exercise
-        // it enable `docent.database.enabled` and rely on these tables.
+        // Docent runs a migration only for features a site turns on. Tests
+        // switch features on and off freely, so they get every table.
         $this->loadMigrationsFrom(dirname(__DIR__).'/database/migrations');
     }
 

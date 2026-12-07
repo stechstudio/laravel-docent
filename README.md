@@ -331,8 +331,8 @@ Set `language` to `viewer` to answer in the current application locale, to a
 fixed BCP 47 locale such as `de` or `pt-BR` to always use that language, or to
 `null` (the default) to answer in the documentation's language.
 
-Publish and run Docent's migrations to log questions and thumbs feedback. Set
-`log_questions` to `false` when no question analytics should be stored. The
+Run `php artisan migrate` after turning the Assistant on to log questions and
+thumbs feedback. Set `log_questions` to `false` when no question analytics should be stored. The
 question log never stores answer content or conversation transcripts.
 
 Conversation memory is intentionally short-lived. Docent keeps complete turns
@@ -506,15 +506,7 @@ Messages older than `retention_days` are deleted whenever a new one arrives.
 On a quiet site, schedule `php artisan docent:contact:prune` to enforce the
 window anyway.
 
-A new install gets the `docent_contact_messages` table with the other
-migrations. An install that already published them takes it by its own tag, so
-the older tables aren't copied again:
-
-```bash
-php artisan vendor:publish --tag=docent-contact-migrations
-php artisan migrate
-```
-
+Run `php artisan migrate` after turning the inbox on to create its table.
 `docent:check` reports a missing table, a missing database, and an inbox nobody
 can read.
 
@@ -541,7 +533,7 @@ prefixes.
 ],
 ```
 
-Publish and run the Docent migrations, then open **Insights** in the gated
+Run `php artisan migrate`, then open **Insights** in the gated
 admin panel. The dashboard highlights top pages and searches, low-click
 searches, unanswered questions, and negative feedback; the same privacy-safe
 events can be exported as CSV. Schedule `php artisan docent:insights:prune` to
@@ -749,6 +741,26 @@ same host page.
 ```blade
 <x-docent::widget site="public" />
 ```
+
+### Database tables
+
+Docent creates a table only when a site turns on a feature that uses it:
+database pages, insights, the Assistant's question log, or the contact inbox.
+Turn the feature on, then run `php artisan migrate`. Turning another feature on
+later works the same way, and an app that never turns one on gets no tables.
+
+Each table goes on the `database.connection` of every site that uses it. If you
+later point a site at a new connection, create the tables there yourself:
+
+```bash
+php artisan migrate --database=docs_db --path=vendor/stechstudio/laravel-docent/database/migrations
+```
+
+To own the migration files, publish them with
+`php artisan vendor:publish --tag=docent-migrations`. A published copy replaces
+the package's, and tables added in later versions still arrive with
+`migrate`. To manage the tables yourself entirely, set
+`database.migrations` to `false`.
 
 Database-backed content, Assistant questions, and insight events share their
 tables but are isolated by a `site` column. Page identity is `(site, slug)`, so

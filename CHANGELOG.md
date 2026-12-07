@@ -11,6 +11,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - The contact form can keep every message for a new Messages page in the admin panel. Turn on `contact.inbox.enabled` (needs `database.enabled`). Reading messages takes the admin gate plus `contact.inbox.gate` (`viewDocentInbox`), which admits nobody until you define it. Support can read a message, reply through their mail app, mark it handled, or delete it. The inbox counts as a destination, so it can stand in for email, and a message is saved before email and callbacks run. Messages older than `contact.inbox.retention_days` (90) are deleted as new ones arrive, and `docent:contact:prune` enforces the window on a schedule. The insights page lists the pages that lead to messages, by page name and count only.
 - `docent:check` reports an inbox without Docent's database or its table (`contact-config`), and an inbox nobody can read because the admin panel is off or the gate is undefined (`contact-inbox-unreadable`).
+- `php artisan migrate` now runs Docent's migrations from the package, with no publish step. It creates a table only once a site turns on a feature that uses it, so turning on a feature later takes one more `migrate`. Each table goes on the `database.connection` of every site that uses it. Set `database.migrations` to `false` to manage the tables yourself.
+
+### Changed
+
+- `docent:install --with-database` no longer publishes migrations. It prints the steps to turn on the database store.
 
 ### Fixed
 
@@ -18,7 +23,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Upgrading
 
-- The inbox needs a new table. If you already published Docent's migrations, publish just this one with `php artisan vendor:publish --tag=docent-contact-migrations`, then run `php artisan migrate`, before you turn it on. Don't publish `docent-migrations` again: Laravel re-dates published migrations, so it would copy the existing tables a second time.
+- Run `php artisan migrate` after you turn on the inbox to create its table. Migrations you published earlier stay in charge of their tables; Docent skips its own copy of any table you published. Don't publish `docent-migrations` again: Laravel re-dates published migrations, so it would copy the existing tables a second time.
 
 ## [1.8.0] - 2026-12-06
 
