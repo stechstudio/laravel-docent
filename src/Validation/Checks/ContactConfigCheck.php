@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace STS\Docent\Validation\Checks;
 
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Schema;
 use InvalidArgumentException;
 use STS\Docent\Validation\Check;
 use STS\Docent\Validation\CheckContext;
@@ -44,12 +46,36 @@ final class ContactConfigCheck implements Check
             }
         }
 
-        if ($recipients === [] && $context->registry()->contactHandlers() === []) {
+        if ($docent->config('contact.inbox.enabled', false)) {
+            yield from $this->inbox($docent->config('database.enabled', false), $docent->config('database.connection'), (bool) $docent->config('admin.enabled', false), $form->inboxGate());
+        }
+
+        if ($recipients === [] && ! $form->inboxEnabled() && $context->registry()->contactHandlers() === []) {
             yield Issue::error(
                 'contact-no-destination',
                 'docent.contact',
-                'The contact form is on but has nowhere to send messages. Set docent.contact.mail.to, or register a handler with Docent::contact().',
+                'The contact form is on but has nowhere to send messages. Set docent.contact.mail.to, turn on docent.contact.inbox, or register a handler with Docent::contact().',
             );
+        }
+    }
+
+    /** @return iterable<Issue> */
+    private function inbox(mixed $database, mixed $connection, bool $admin, string $gate): iterable
+    {
+        if (! $database) {
+            yield Issue::error('contact-config', 'docent.contact', 'docent.contact.inbox needs Docent\'s database. Set docent.database.enabled, then run php artisan migrate.');
+
+            return;
+        }
+
+        if (! Schema::connection(is_string($connection) ? $connection : null)->hasTable('docent_contact_messages')) {
+            yield Issue::error('contact-config', 'docent.contact', 'docent.contact.inbox is on but the docent_contact_messages table is missing, so every message would fail. Run php artisan migrate to create it.');
+        }
+
+        if (! $admin) {
+            yield Issue::warning('contact-inbox-unreadable', 'docent.contact', 'docent.contact.inbox keeps messages, but the admin panel is off, so nobody can read them. Turn on admin.enabled for this site.');
+        } elseif (! Gate::has($gate)) {
+            yield Issue::warning('contact-inbox-unreadable', 'docent.contact', "docent.contact.inbox keeps messages, but the [{$gate}] gate isn't defined, so nobody can read them. Define it with Gate::define('{$gate}', ...).");
         }
     }
 }

@@ -52,6 +52,8 @@ class WorkbenchServiceProvider extends ServiceProvider
             'docent.contact.mail.to' => 'support@acme.test',
             // Generous, so repeated browser-test runs never hit the limit.
             'docent.contact.throttle' => '200,1',
+            // Keep messages for the admin's Messages page as well.
+            'docent.contact.inbox.enabled' => true,
             'mail.default' => 'log',
             'docent.contact.fields' => [
                 ['name' => 'topic', 'label' => 'Topic', 'type' => 'select', 'required' => true,
@@ -109,15 +111,13 @@ class WorkbenchServiceProvider extends ServiceProvider
             }
         });
 
-        // The database store is opt-in, so its migrations load only for the demo.
-        $this->loadMigrationsFrom(dirname(__DIR__, 3).'/database/migrations');
-
         // Demo gates: only the account owner may manage billing or view reports.
         Gate::define('billing.manage', fn (?User $user) => $user?->email === 'admin@acme.test');
         Gate::define('reports.view', fn (?User $user) => $user?->email === 'admin@acme.test');
 
         // The admin panel is gated to the account owner; guests are denied.
         Gate::define('viewDocentAdmin', fn (?User $user) => $user?->email === 'admin@acme.test');
+        Gate::define('viewDocentInbox', fn (?User $user) => $user?->email === 'admin@acme.test');
 
         // Share links, so the top bar's share panel is there to dogfood.
         Gate::define('shareDocentPage', fn (?User $user) => $user?->email === 'admin@acme.test');

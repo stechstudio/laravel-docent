@@ -10,7 +10,7 @@
             @foreach($rows as $row)
                 <li class="flex items-center gap-4 px-5 py-3">
                     <span class="min-w-0 flex-1 truncate text-sm font-medium text-[var(--docent-fg)]" title="{{ $row['label'] }}">{{ $row['label'] }}</span>
-                    <span class="text-xs tabular-nums text-[var(--docent-faint)]">{{ number_format($row['count']) }} {{ $valueLabel }}</span>
+                    <span class="text-xs tabular-nums text-[var(--docent-faint)]">{{ number_format($row['count']) }} {{ \Illuminate\Support\Str::plural(\Illuminate\Support\Str::singular($valueLabel), $row['count']) }}</span>
                 </li>
             @endforeach
         </ol>

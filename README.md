@@ -331,8 +331,8 @@ Set `language` to `viewer` to answer in the current application locale, to a
 fixed BCP 47 locale such as `de` or `pt-BR` to always use that language, or to
 `null` (the default) to answer in the documentation's language.
 
-Publish and run Docent's migrations to log questions and thumbs feedback. Set
-`log_questions` to `false` when no question analytics should be stored. The
+Run `php artisan migrate` after turning the Assistant on to log questions and
+thumbs feedback. Set `log_questions` to `false` when no question analytics should be stored. The
 question log never stores answer content or conversation transcripts.
 
 Conversation memory is intentionally short-lived. Docent keeps complete turns
@@ -385,6 +385,8 @@ A submission goes to every destination you set up, and you need at least one:
 - **Email.** `mail.to` takes one address, a comma-separated string, or a list.
   Reply-To is the visitor, so answering is one click. Set `mail.queue` to
   `true` to send it through your queue.
+- **The admin inbox.** Keep every message for a Messages page in the admin
+  panel. See [Keeping messages in the admin](#keeping-messages-in-the-admin).
 - **Your own code.** Register a callback in a service provider. It runs
   alongside email, not instead of it. This is also how you post to a help
   desk, a chat tool, or any other webhook; `toArray()` gives you a ready
@@ -470,6 +472,44 @@ Share-link readers never see the form, and its route refuses a share token.
 Run `php artisan docent:check` after setting it up: a bad custom field or
 captcha setting breaks every docs page, since each one draws the form.
 
+### Keeping messages in the admin
+
+With Docent's database on, the form can also keep every message for a
+Messages page in the admin panel. It is off by default, because messages hold
+names and email addresses:
+
+```php
+'contact' => [
+    'inbox' => [
+        'enabled' => true,
+        'gate' => 'viewDocentInbox',
+        'retention_days' => 90,
+    ],
+],
+```
+
+```php
+Gate::define('viewDocentInbox', fn (User $user) => $user->isSupport());
+```
+
+The inbox counts as a destination, so it can replace email entirely. The
+message is saved before anything else runs, so it survives a mail outage. If
+the save itself fails, the visitor sees an error and keeps what they typed.
+
+Reading messages takes the admin gate plus the inbox gate. Until you define the
+inbox gate, nobody can read them, so an editor never sees customer emails by
+accident. Support can open a message, reply through their own mail app, mark it
+handled, or delete it. The insights page gains a "Pages that lead to messages"
+list, which shows only page names and counts.
+
+Messages older than `retention_days` are deleted whenever a new one arrives.
+On a quiet site, schedule `php artisan docent:contact:prune` to enforce the
+window anyway.
+
+Run `php artisan migrate` after turning the inbox on to create its table.
+`docent:check` reports a missing table, a missing database, and an inbox nobody
+can read.
+
 ## Privacy-conscious insights
 
 Docent can collect a small, first-party set of signals for improving the help
@@ -493,7 +533,7 @@ prefixes.
 ],
 ```
 
-Publish and run the Docent migrations, then open **Insights** in the gated
+Run `php artisan migrate`, then open **Insights** in the gated
 admin panel. The dashboard highlights top pages and searches, low-click
 searches, unanswered questions, and negative feedback; the same privacy-safe
 events can be exported as CSV. Schedule `php artisan docent:insights:prune` to
@@ -701,6 +741,29 @@ same host page.
 ```blade
 <x-docent::widget site="public" />
 ```
+
+### Database tables
+
+Docent creates a table only when a site turns on a feature that uses it:
+database pages, insights, the Assistant's question log, or the contact inbox.
+Turn the feature on, then run `php artisan migrate`. Turning another feature on
+later works the same way, and an app that never turns one on gets no tables.
+
+Each table goes on the `database.connection` of every site that uses it. A
+connection that already has a table keeps it, so tables you made another way
+don't stop `migrate`. If you later point a site at a new connection, create
+the tables there yourself. This command creates every Docent table on that
+connection:
+
+```bash
+php artisan migrate --database=docs_db --path=vendor/stechstudio/laravel-docent/database/migrations
+```
+
+To own the migration files, publish them with
+`php artisan vendor:publish --tag=docent-migrations`. A published copy replaces
+the package's, and tables added in later versions still arrive with
+`migrate`. To manage the tables yourself entirely, set
+`database.migrations` to `false`.
 
 Database-backed content, Assistant questions, and insight events share their
 tables but are isolated by a `site` column. Page identity is `(site, slug)`, so

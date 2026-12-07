@@ -23,6 +23,9 @@
         <testsuite name="Contact">
             <directory>tests/Contact</directory>
         </testsuite>
+        <testsuite name="ContactInbox">
+            <directory>tests/ContactInbox</directory>
+        </testsuite>
         <testsuite name="Share">
             <directory>tests/Share</directory>
             <directory>tests/ShareDisabled</directory>

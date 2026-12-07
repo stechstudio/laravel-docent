@@ -8,10 +8,13 @@ use Carbon\CarbonImmutable;
 use Closure;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Contracts\Encryption\DecryptException;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use InvalidArgumentException;
 use LogicException;
@@ -19,6 +22,7 @@ use STS\Docent\Contact\Captcha\CaptchaProvider;
 use STS\Docent\Contact\Captcha\SiteverifyCaptcha;
 use STS\Docent\Contact\Events\ContactSubmitted;
 use STS\Docent\Contact\Mail\ContactSubmissionMail;
+use STS\Docent\Contact\Models\ContactMessage;
 use STS\Docent\Runtime\DocumentationMode;
 use STS\Docent\Runtime\IntegrationRegistry;
 use STS\Docent\Sites\SiteConfig;
@@ -27,11 +31,11 @@ use STS\Docent\Sites\SiteConfig;
  * One site's contact form: which fields it asks for, how it screens out bots,
  * and where a submission goes.
  *
- * A submission goes to every configured destination — `Docent::contact()`
- * callbacks and email — then fires `ContactSubmitted`. Each
- * runs on its own, so one failing does not stop the others, and the visitor
- * is told it was sent when at least one destination succeeded. Failures
- * still reach exception reporting.
+ * A submission is saved to the admin inbox first, when that is on, then goes
+ * to every other destination — `Docent::contact()` callbacks and email — and
+ * fires `ContactSubmitted`. Those run on their own, so one failing does not
+ * stop the others, and the visitor is told it was sent when the inbox or at
+ * least one of them took it. Failures still reach exception reporting.
  */
 final class ContactForm
 {
@@ -308,11 +312,20 @@ final class ContactForm
             };
         }
 
-        if ($destinations === []) {
-            throw new LogicException("The Docent contact form for site [{$this->config->key}] has nowhere to send submissions. Set contact.mail.to, or register a handler with Docent::contact().");
+        $stored = $this->inboxEnabled();
+
+        if ($destinations === [] && ! $stored) {
+            throw new LogicException("The Docent contact form for site [{$this->config->key}] has nowhere to send submissions. Set contact.mail.to, turn on contact.inbox, or register a handler with Docent::contact().");
         }
 
-        $delivered = false;
+        // Our own table, so a failed write is a bug that should surface, not
+        // a destination to rescue. Saving first means a message survives a
+        // mail outage.
+        if ($stored) {
+            $this->store($submission);
+        }
+
+        $delivered = $stored;
 
         foreach ($destinations as $destination) {
             $delivered = $this->attempt($destination) || $delivered;
@@ -324,6 +337,84 @@ final class ContactForm
         $this->attempt(static fn (): mixed => event(new ContactSubmitted($submission)));
 
         return $delivered;
+    }
+
+    /**
+     * Whether submissions are kept for the admin inbox. It needs Docent's
+     * database, so turning it on without one keeps nothing (and
+     * `docent:check` says so).
+     */
+    public function inboxEnabled(): bool
+    {
+        return (bool) $this->config->get('contact.inbox.enabled', false)
+            && (bool) $this->config->get('database.enabled', false);
+    }
+
+    /** The gate that decides who may read stored messages. Undefined, it admits nobody. */
+    public function inboxGate(): string
+    {
+        $gate = $this->config->get('contact.inbox.gate');
+
+        return is_string($gate) && $gate !== '' ? $gate : 'viewDocentInbox';
+    }
+
+    /** Whether the current user may read stored messages. */
+    public function inboxReadable(): bool
+    {
+        return $this->inboxEnabled() && Gate::allows($this->inboxGate());
+    }
+
+    public function retentionDays(): int
+    {
+        return max(1, (int) $this->config->get('contact.inbox.retention_days', 90));
+    }
+
+    /** @return Builder<ContactMessage> */
+    public function messages(): Builder
+    {
+        return ContactMessage::forSite($this->connection(), $this->config->key);
+    }
+
+    /**
+     * The docs pages readers were on when they wrote in, most first. Only
+     * slugs and counts, so the insights page can show it to anyone who can
+     * see insights without exposing who wrote.
+     *
+     * @return list<array{label: string, count: int}>
+     */
+    public function messagesByPage(CarbonImmutable $since, int $limit = 10): array
+    {
+        return $this->messages()
+            ->where('created_at', '>=', $since)
+            ->whereNotNull('page_slug')
+            ->selectRaw('page_slug as label, count(*) as aggregate')
+            ->groupBy('page_slug')
+            ->orderByDesc('aggregate')
+            ->orderBy('page_slug')
+            ->limit($limit)
+            ->toBase()
+            ->get()
+            ->map(static fn (object $row): array => ['label' => (string) $row->label, 'count' => (int) $row->aggregate])
+            ->values()
+            ->all();
+    }
+
+    /**
+     * Whether this site has a message table to prune. True even after the
+     * inbox is turned off, so messages kept earlier still expire.
+     */
+    public function storesMessages(): bool
+    {
+        return (bool) $this->config->get('database.enabled', false)
+            && Schema::connection($this->connection())->hasTable('docent_contact_messages');
+    }
+
+    /** Deletes this site's stored messages older than the retention window. */
+    public function pruneMessages(?int $days = null): int
+    {
+        return $this->messages()
+            ->where('created_at', '<', now()->subDays(max(1, $days ?? $this->retentionDays())))
+            ->delete();
     }
 
     /**
@@ -414,6 +505,42 @@ final class ContactForm
         $this->queued()
             ? Mail::to($recipients)->queue($mail)
             : Mail::to($recipients)->send($mail);
+    }
+
+    private function store(ContactSubmission $submission): void
+    {
+        $data = $submission->toArray();
+
+        $this->messages()->create([
+            'site' => $this->config->key,
+            'message_id' => $submission->id,
+            // A signed-in reader's name and email come from the host's user
+            // model rather than validation, so cap them to the columns.
+            'name' => mb_substr($submission->name, 0, 255),
+            'email' => mb_substr($submission->email, 0, 255),
+            'subject' => $submission->subject,
+            'message' => $submission->message,
+            'fields' => $data['fields'] === [] ? null : $data['fields'],
+            'page_slug' => $submission->pageSlug,
+            'page_url' => $submission->pageUrl,
+            'host_url' => $submission->hostUrl,
+            'surface' => $submission->surface,
+            'user_type' => $data['user']['type'] ?? null,
+            'user_id' => isset($data['user']['id']) ? (string) $data['user']['id'] : null,
+            'user_agent' => $submission->userAgent,
+            'created_at' => $submission->submittedAt,
+        ]);
+
+        // Messages only arrive here, so trimming on the way in keeps the
+        // retention window without anyone scheduling a command.
+        $this->pruneMessages();
+    }
+
+    private function connection(): ?string
+    {
+        $connection = $this->config->get('database.connection');
+
+        return is_string($connection) ? $connection : null;
     }
 
     private function optionalString(mixed $value, int $max): ?string

@@ -8,6 +8,7 @@ use Illuminate\Container\Container;
 use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\Http\Kernel as HttpKernel;
+use Illuminate\Database\Migrations\Migrator;
 use Illuminate\Foundation\Console\AboutCommand;
 use Illuminate\Routing\Events\RouteMatched;
 use Illuminate\Support\Facades\Blade;
@@ -27,12 +28,14 @@ use STS\Docent\Console\ClearCommand;
 use STS\Docent\Console\GuideCommand;
 use STS\Docent\Console\InstallCommand;
 use STS\Docent\Console\MakeCommand;
+use STS\Docent\Console\PruneContactMessagesCommand;
 use STS\Docent\Console\PruneInsightsCommand;
 use STS\Docent\Contact\ContactForm;
 use STS\Docent\Content\AgentFeed;
 use STS\Docent\Content\Models\DocentPage;
 use STS\Docent\Content\Repositories\DocumentationRepository;
 use STS\Docent\Content\Repositories\FilesystemRepository;
+use STS\Docent\Database\DocentMigrations;
 use STS\Docent\Documents\Parser\DocumentParser;
 use STS\Docent\Documents\Parser\MarkdownDocumentParser;
 use STS\Docent\Documents\Renderer\CodeBlockRenderer;
@@ -43,6 +46,7 @@ use STS\Docent\Http\Controllers\Admin\GroupController;
 use STS\Docent\Http\Controllers\Admin\IconController;
 use STS\Docent\Http\Controllers\Admin\InsightsController as AdminInsightsController;
 use STS\Docent\Http\Controllers\Admin\InsightsExportController;
+use STS\Docent\Http\Controllers\Admin\MessagesController;
 use STS\Docent\Http\Controllers\Admin\MetaController;
 use STS\Docent\Http\Controllers\Admin\PageController as AdminPageController;
 use STS\Docent\Http\Controllers\Admin\PageStateController;
@@ -160,9 +164,19 @@ final class DocentServiceProvider extends ServiceProvider
             ], 'docent-views-internal');
             $this->publishes([__DIR__.'/../lang' => lang_path('vendor/docent')], 'docent-lang');
             $this->publishes([__DIR__.'/../resources/dist' => public_path('vendor/docent')], 'docent-assets');
+            // Publishing is optional: `migrate` runs the package's own copies
+            // for the features a site turns on. A published copy replaces the
+            // package's, for apps that want to own the files.
             $this->publishesMigrations([__DIR__.'/../database/migrations' => database_path('migrations')], 'docent-migrations');
+            // Wait until every provider has booted, so the paths app providers
+            // add (where a published copy may live) are there to check.
+            $this->app->booted(fn () => $this->callAfterResolving('migrator', function (Migrator $migrator): void {
+                foreach ($this->app->make(DocentMigrations::class)->files($migrator->paths()) as $file) {
+                    $migrator->path($file);
+                }
+            }));
 
-            $this->commands([InstallCommand::class, ClearCommand::class, CheckCommand::class, GuideCommand::class, MakeCommand::class, PruneInsightsCommand::class]);
+            $this->commands([InstallCommand::class, ClearCommand::class, CheckCommand::class, GuideCommand::class, MakeCommand::class, PruneInsightsCommand::class, PruneContactMessagesCommand::class]);
         }
 
         $this->registerAboutCommand();
@@ -369,6 +383,18 @@ final class DocentServiceProvider extends ServiceProvider
             Route::get('api/icons', IconController::class)->name('admin.icons');
             Route::post('api/preview', PreviewController::class)->name('admin.preview');
             Route::post('api/uploads', UploadController::class)->name('admin.uploads');
+
+            // Stored contact messages hold customer names and emails, so the
+            // controller also checks the inbox gate (see ContactForm).
+            if ($site->get('contact.inbox.enabled', false)) {
+                Route::prefix('messages')->group(function (): void {
+                    Route::get('/', [MessagesController::class, 'index'])->name('admin.messages');
+                    Route::get('{message}', [MessagesController::class, 'show'])->whereNumber('message')->name('admin.messages.show');
+                    Route::post('{message}/handled', [MessagesController::class, 'handle'])->whereNumber('message')->name('admin.messages.handle');
+                    Route::post('{message}/reopen', [MessagesController::class, 'reopen'])->whereNumber('message')->name('admin.messages.reopen');
+                    Route::delete('{message}', [MessagesController::class, 'destroy'])->whereNumber('message')->name('admin.messages.destroy');
+                });
+            }
 
             if ($site->get('insights.enabled', false)) {
                 Route::get('insights', AdminInsightsController::class)->name('admin.insights');

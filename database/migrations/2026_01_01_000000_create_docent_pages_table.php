@@ -4,19 +4,18 @@ declare(strict_types=1);
 
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
-use Illuminate\Support\Facades\Schema;
+use STS\Docent\Database\DocentMigrations;
 
 /**
- * The database store for Docent pages. Opt-in: published via
- * `vendor:publish --tag=docent-migrations` (or `docent:install --with-database`)
- * and enabled with `docent.database.enabled`. Author columns carry no foreign
+ * The database store for Docent pages. `php artisan migrate` creates it once
+ * a site turns on `docent.database.enabled`. Author columns carry no foreign
  * keys — Docent stays host-agnostic about the users table.
  */
 return new class extends Migration
 {
     public function up(): void
     {
-        Schema::create('docent_pages', function (Blueprint $table): void {
+        app(DocentMigrations::class)->create('docent_pages', function (Blueprint $table): void {
             $table->id();
             $table->string('site')->default('docs');
             $table->string('slug');
@@ -35,6 +34,6 @@ return new class extends Migration
 
     public function down(): void
     {
-        Schema::dropIfExists('docent_pages');
+        app(DocentMigrations::class)->drop('docent_pages');
     }
 };

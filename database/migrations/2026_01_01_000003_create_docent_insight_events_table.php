@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
-use Illuminate\Support\Facades\Schema;
+use STS\Docent\Database\DocentMigrations;
 
 return new class extends Migration
 {
     public function up(): void
     {
-        Schema::create('docent_insight_events', function (Blueprint $table): void {
+        app(DocentMigrations::class)->create('docent_insight_events', function (Blueprint $table): void {
             $table->id();
             $table->string('site')->default('docs')->index();
             $table->uuid('event_id')->unique();
@@ -33,6 +33,6 @@ return new class extends Migration
 
     public function down(): void
     {
-        Schema::dropIfExists('docent_insight_events');
+        app(DocentMigrations::class)->drop('docent_insight_events');
     }
 };

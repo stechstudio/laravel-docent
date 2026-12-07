@@ -23,16 +23,24 @@ return [
     |--------------------------------------------------------------------------
     |
     | Opt-in database-backed pages, composed *over* the filesystem (a database
-    | page overrides a file with the same slug). Publish the tables with
-    | `php artisan docent:install --with-database` (or
-    | `vendor:publish --tag=docent-migrations`), migrate, then flip `enabled`.
-    | `connection` is null for the default database connection.
+    | page overrides a file with the same slug). Flip `enabled`, then run
+    | `php artisan migrate`. `connection` is null for the default database
+    | connection.
+    |
+    | `migrate` creates a Docent table only once a site turns on a feature
+    | that uses it (pages, insights, question logs, the contact inbox), so
+    | turning a feature on later takes one more `migrate`. Set `migrations` to
+    | false to manage the tables yourself. It applies to every site. To own
+    | the files instead, publish them with
+    | `vendor:publish --tag=docent-migrations`; a published copy replaces the
+    | package's.
     |
     */
 
     'database' => [
         'enabled' => false,
         'connection' => null,
+        'migrations' => true,
     ],
 
     /*
@@ -318,6 +326,20 @@ return [
             'to' => env('DOCENT_CONTACT_TO'),
             'subject_prefix' => null,
             'queue' => false,
+        ],
+
+        // Keep every message in Docent's database and read it in the admin
+        // panel under Messages. Needs `database.enabled`; run `migrate` after
+        // turning it on.
+        // Reading messages takes the admin gate plus `gate`, which admits
+        // nobody until you define it, so an editor doesn't see customer
+        // emails by default. Messages older than `retention_days` are deleted
+        // as new ones arrive; schedule `docent:contact:prune` to enforce it on
+        // a quiet site too.
+        'inbox' => [
+            'enabled' => false,
+            'gate' => 'viewDocentInbox',
+            'retention_days' => 90,
         ],
 
         // none, turnstile, hcaptcha, recaptcha (v2 checkbox), or the class

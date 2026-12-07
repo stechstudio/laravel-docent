@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
-use Illuminate\Support\Facades\Schema;
+use STS\Docent\Database\DocentMigrations;
 
 /**
  * An immutable snapshot of a page's content taken on every write. A page's
@@ -15,7 +15,7 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::create('docent_page_revisions', function (Blueprint $table): void {
+        app(DocentMigrations::class)->create('docent_page_revisions', function (Blueprint $table): void {
             $table->id();
             $table->foreignId('docent_page_id')->constrained()->cascadeOnDelete();
             $table->longText('content');
@@ -28,6 +28,6 @@ return new class extends Migration
 
     public function down(): void
     {
-        Schema::dropIfExists('docent_page_revisions');
+        app(DocentMigrations::class)->drop('docent_page_revisions');
     }
 };

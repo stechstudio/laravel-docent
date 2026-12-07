@@ -203,3 +203,18 @@ test('a widget search with no results offers the form', async ({ page }) => {
     await expect(dialog).toBeVisible();
     await expect(dialog.getByLabel('Subject', { exact: true })).toHaveValue('zzqx flux capacitor');
 });
+
+test('a server crash shows the form’s own wording, never the server’s', async ({ page }) => {
+    await page.route('**/docs/_contact', (route) => route.fulfill({
+        status: 500,
+        contentType: 'application/json',
+        body: JSON.stringify({ message: 'SQLSTATE[22001]: String data, right truncated' }),
+    }));
+    const dialog = await openContact(page);
+    await fillForm(dialog);
+    await dialog.getByRole('button', { name: 'Send message' }).click();
+
+    await expect(dialog.getByText('We couldn’t send your message. Please try again in a moment.')).toBeVisible();
+    await expect(dialog.getByText('SQLSTATE')).toHaveCount(0);
+    await expect(dialog.getByLabel('Message', { exact: true })).toHaveValue('Last month’s invoice never arrived.');
+});

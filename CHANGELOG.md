@@ -5,7 +5,21 @@ All notable changes to this package will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [1.9.0] - 2026-12-06
+
+### Added
+
+- The contact form can keep every message for a new Messages page in the admin panel. Turn on `contact.inbox.enabled` (needs `database.enabled`). Reading messages takes the admin gate plus `contact.inbox.gate` (`viewDocentInbox`), which admits nobody until you define it. Support can read a message, reply through their mail app, mark it handled, or delete it. The inbox counts as a destination, so it can stand in for email, and a message is saved before email and callbacks run. Messages older than `contact.inbox.retention_days` (90) are deleted as new ones arrive, and `docent:contact:prune` enforces the window on a schedule. The insights page lists the pages that lead to messages, by page name and count only.
+- `docent:check` reports an inbox without Docent's database or its table (`contact-config`), and an inbox nobody can read because the admin panel is off or the gate is undefined (`contact-inbox-unreadable`).
+- `php artisan migrate` now runs Docent's migrations from the package, with no publish step. It creates a table only once a site turns on a feature that uses it, so turning on a feature later takes one more `migrate`. Each table goes on the `database.connection` of every site that uses it, and a connection that already has the table keeps it. Set `database.migrations` to `false` to manage the tables yourself.
+
+### Fixed
+
+- Insights lists read "1 view" and "1 search" instead of "1 views" and "1 searches".
+
+### Upgrading
+
+- Run `php artisan migrate` after you turn on the inbox to create its table. Migrations you published earlier stay in charge of their tables; Docent skips its own copy of any table you published. If your tables exist without those files (after `schema:dump --prune`, say), `migrate` records Docent's migrations against them without changing them. Rolling back that batch then drops those tables. Don't publish `docent-migrations` again: Laravel re-dates published migrations, so it would copy the existing tables a second time.
 
 ## [1.8.0] - 2026-12-06
 

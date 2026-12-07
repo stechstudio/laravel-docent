@@ -302,7 +302,10 @@ export function registerDocentContact(Alpine) {
             }
 
             this.resetCaptcha();
-            this.error = data.message || str('contact_failed', 'We couldn’t send your message. Please try again in a moment.');
+            // Only the throttle and delivery failures carry wording meant for
+            // a visitor; anything else (a crash, a debug page) gets ours.
+            this.error = ([429, 503].includes(response.status) && data.message)
+                || str('contact_failed', 'We couldn’t send your message. Please try again in a moment.');
         },
     }));
 }

@@ -14,7 +14,8 @@ is internal and may change at any time.
 - **Configuration keys** in `config/docent.php`. New keys may be added; existing
   keys keep their meaning within a major version.
 - **Artisan commands** and their options: `docent:install`, `docent:clear`,
-  `docent:check`, `docent:guide`, `docent:insights:prune`.
+  `docent:check`, `docent:guide`, `docent:insights:prune`,
+  `docent:contact:prune`.
 - **The `InteractsWithDocs` testing helpers**: `docs()`, and on the returned
   tester `page()`, `search()`, `pages()`, `as()`, `forAudience()`, and
   `assertAllPagesRender()`, plus the `assert*` methods on page and search
@@ -28,7 +29,8 @@ is internal and may change at any time.
   (`{{ value:… }}`, `{{ link:… }}`, `{{ route:… }}`), directives, and content
   components, as documented in the authoring guide and `docent:guide`.
 - **The database schema** shipped in migrations, and the models
-  `DocentPage`, `DocentPageRevision`, `AiQuestion`, `InsightEvent`. These models
+  `DocentPage`, `DocentPageRevision`, `AiQuestion`, `InsightEvent`,
+  `ContactMessage`. These models
   are not `final`; you may extend them for your own use.
 - **Page lifecycle events**: `PageSaved`, `PagePublished`, `PageUnpublished`,
   `PageDeleted` (namespace `STS\Docent\Content\Events`).
