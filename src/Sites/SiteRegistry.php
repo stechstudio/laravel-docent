@@ -196,6 +196,19 @@ final class SiteRegistry
         return $this;
     }
 
+    /**
+     * Add rows to every site's contact email. Scope a callback to one site
+     * with `Docent::site('key')->contactDetails(...)`.
+     *
+     * @param  Closure|class-string  $resolver
+     */
+    public function contactDetails(Closure|string $resolver): self
+    {
+        $this->global->contactDetails($resolver);
+
+        return $this;
+    }
+
     /** @param list<string> $slugs */
     public function suggest(string $pattern, array $slugs): self
     {

@@ -18,6 +18,7 @@ use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use InvalidArgumentException;
 use LogicException;
+use Stringable;
 use STS\Docent\Contact\Captcha\CaptchaProvider;
 use STS\Docent\Contact\Captcha\SiteverifyCaptcha;
 use STS\Docent\Contact\Events\ContactSubmitted;
@@ -500,11 +501,42 @@ final class ContactForm
             $submission->toArray(),
             $this->siteName,
             trim($prefix.' '.$submission->subject),
+            $this->details($submission),
         );
 
         $this->queued()
             ? Mail::to($recipients)->queue($mail)
             : Mail::to($recipients)->send($mail);
+    }
+
+    /**
+     * The rows `Docent::contactDetails()` callbacks add to the email, resolved
+     * now because a queued mail carries plain data. A callback that fails is
+     * reported and skipped: the message matters more than its extra rows.
+     *
+     * @return list<array{label: string, text: ?string, url: ?string}>
+     */
+    private function details(ContactSubmission $submission): array
+    {
+        $rows = [];
+
+        foreach ($this->registry->contactDetailResolvers() as $resolver) {
+            $details = rescue(static fn (): mixed => $resolver($submission), []);
+
+            foreach (is_iterable($details) ? $details : [] as $label => $value) {
+                $text = is_array($value) ? ($value['text'] ?? $value['url'] ?? null) : $value;
+                $url = is_array($value) ? ($value['url'] ?? null) : $value;
+                $text = is_scalar($text) || $text instanceof Stringable ? trim((string) $text) : '';
+                $url = is_scalar($url) || $url instanceof Stringable ? $this->optionalUrl((string) $url) : null;
+
+                if (is_string($label) && $label !== '' && $text !== '') {
+                    // A bare URL leaves its text to the email, which shortens it.
+                    $rows[] = ['label' => $label, 'text' => $text === $url ? null : $text, 'url' => $url];
+                }
+            }
+        }
+
+        return $rows;
     }
 
     private function store(ContactSubmission $submission): void

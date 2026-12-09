@@ -146,6 +146,19 @@ final class DocentManager
         return $this;
     }
 
+    /**
+     * Add rows to this site's contact email. See
+     * {@see IntegrationRegistry::contactDetails()}.
+     *
+     * @param  Closure|class-string  $resolver
+     */
+    public function contactDetails(Closure|string $resolver): self
+    {
+        $this->registry->contactDetails($resolver);
+
+        return $this;
+    }
+
     /** The contact form for this site: its fields, spam checks, and delivery. */
     public function contactForm(): ContactForm
     {
