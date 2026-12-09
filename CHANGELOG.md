@@ -5,6 +5,17 @@ All notable changes to this package will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- `Docent::contactDetails()` adds your own rows to the contact email, such as the account a signed-in reader belongs to or a link to them in your admin. It receives the submission and returns rows keyed by label: text, a URL, or `['text' => ..., 'url' => ...]`. A callback that throws is reported and skipped, so the email still goes out.
+
+### Changed
+
+- The contact email opens with the reader's subject in bold and their message as typed, both in the body text color rather than the mail theme's muted gray. The "New message from the … contact form" line is gone. The details below sit in a compact table whose labels never wrap. A signed-in reader is marked "signed in" beside their name instead of in a separate "Signed-in account: User #2" row. Links show their host and path, and the browser reads like "Chrome 158 on macOS". The plain-text part keeps full URLs and the full browser string.
+- The `contact.mail_intro` language line is gone, and `contact.mail_signed_in` now reads "signed in". If you published Docent's language files, update both.
+
 ## [1.9.0] - 2026-12-06
 
 ### Added

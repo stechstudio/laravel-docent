@@ -225,3 +225,42 @@ it('shows validation errors even when the form was sent straight away', function
         ->assertStatus(422)
         ->assertJsonValidationErrors(['subject']);
 });
+
+it('adds the application’s own rows to the email', function () {
+    Docent::contactDetails(fn (ContactSubmission $submission) => [
+        'Workspace' => 'Acme & <Co>',
+        'Admin' => 'https://admin.acme.test/users/2',
+        'Ticket' => ['text' => 'Open ticket', 'url' => 'https://desk.acme.test/t/9'],
+        'Script' => ['text' => 'Not a link', 'url' => 'javascript:alert(1)'],
+        'Empty' => null,
+    ]);
+    Docent::site('docs')->contactDetails(fn (ContactSubmission $submission) => ['Site' => $submission->site]);
+
+    $this->postJson('/docs/_contact', $this->contactPayload())->assertOk();
+
+    Mail::assertSent(ContactSubmissionMail::class, function (ContactSubmissionMail $mail) {
+        $html = $mail->render();
+
+        expect($html)
+            ->toContain('Acme &amp; &lt;Co&gt;')
+            ->toContain('href="https://admin.acme.test/users/2"')
+            ->toContain('href="https://desk.acme.test/t/9"')
+            ->toContain('>Open ticket</a>')
+            ->toContain('Not a link')
+            ->not->toContain('javascript:')
+            ->not->toContain('Empty')
+            ->and(strip_tags($html))->toContain('admin.acme.test/users/2')->not->toContain('https://admin');
+
+        $mail->assertSeeInOrderInText(['Workspace: Acme & <Co>', 'Admin: https://admin.acme.test/users/2', 'Ticket: https://desk.acme.test/t/9', 'Script: Not a link', 'Site: docs'], false);
+
+        return true;
+    });
+});
+
+it('still emails support when an application row fails', function () {
+    Docent::contactDetails(fn () => throw new RuntimeException('Account lookup failed'));
+
+    $this->postJson('/docs/_contact', $this->contactPayload())->assertOk();
+
+    Mail::assertSent(ContactSubmissionMail::class, fn (ContactSubmissionMail $mail) => $mail->details === []);
+});

@@ -8,6 +8,7 @@ use BackedEnum;
 use Closure;
 use Illuminate\Support\Str;
 use InvalidArgumentException;
+use STS\Docent\Contact\ContactSubmission;
 use STS\Docent\Runtime\Contracts\DocumentationComponent;
 use STS\Docent\Runtime\Registered\RegisteredAudience;
 use STS\Docent\Runtime\Registered\RegisteredComponent;
@@ -49,6 +50,9 @@ final class IntegrationRegistry
 
     /** @var list<Closure|class-string> */
     private array $contactHandlers = [];
+
+    /** @var list<Closure|class-string> */
+    private array $contactDetails = [];
 
     /** @var Closure(class-string): object */
     private Closure $classResolver;
@@ -217,6 +221,41 @@ final class IntegrationRegistry
         }
 
         return $handlers;
+    }
+
+    /**
+     * Register a callback that adds rows to the contact email, such as the
+     * account a signed-in reader belongs to or a link to them in your admin.
+     * It receives the {@see ContactSubmission} and returns rows keyed by
+     * label. A value is text, a URL (shown as a link), `['text' => ...,
+     * 'url' => ...]`, or null to leave the row out.
+     *
+     * @param  Closure|class-string  $resolver
+     */
+    public function contactDetails(Closure|string $resolver): self
+    {
+        $this->contactDetails[] = $resolver;
+
+        return $this;
+    }
+
+    /**
+     * Every contact detail callback that applies here: the parent's (global)
+     * callbacks first, then this layer's own.
+     *
+     * @internal
+     *
+     * @return list<Closure(mixed): mixed>
+     */
+    public function contactDetailResolvers(): array
+    {
+        $resolvers = $this->parent?->contactDetailResolvers() ?? [];
+
+        foreach ($this->contactDetails as $resolver) {
+            $resolvers[] = fn (mixed ...$arguments): mixed => $this->invoke($resolver, $arguments);
+        }
+
+        return $resolvers;
     }
 
     /**

@@ -418,6 +418,24 @@ Docent::contact(fn (ContactSubmission $submission) => Http::post(
 doesn't count as a destination: anything can listen to an event, including a
 debugging tool, so it proves nothing about the message reaching a person.
 
+The email lists who sent the message, any custom fields, the docs page and
+app page it came from, and the reader's browser. To add your own rows, such as
+the account a signed-in reader belongs to or a link to them in your admin,
+register `Docent::contactDetails()`. It returns rows keyed by label. A value
+can be text, a URL (shown as a link), `['text' => ..., 'url' => ...]`, or null
+to leave the row out. These rows appear only in the email.
+
+```php
+Docent::contactDetails(fn (ContactSubmission $submission) => $submission->user === null ? [] : [
+    'Account' => $submission->user->account->name,
+    'Admin' => route('admin.users.show', $submission->user),
+]);
+```
+
+A callback that throws is reported and skipped, so the email still goes out
+without its rows. `Docent::site('admin')->contactDetails(...)` limits one to a
+site.
+
 Each destination runs on its own. When one fails, Docent reports the exception
 and still tells the visitor the message was sent if another destination
 worked. When all of them fail, the visitor sees an error and keeps what they

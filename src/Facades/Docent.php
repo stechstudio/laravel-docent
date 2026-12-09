@@ -16,6 +16,7 @@ use STS\Docent\Sites\SiteRegistry;
  * @method static SiteRegistry audience(string $name, \Closure|string $resolver, ?string $label = null, ?string $description = null)
  * @method static SiteRegistry suggest(string $pattern, list<string> $slugs)
  * @method static SiteRegistry contact(\Closure|string $handler)
+ * @method static SiteRegistry contactDetails(\Closure|string $resolver)
  * @method static SiteRegistry abilities(\Closure|string|list<string> $abilities)
  * @method static DocentManager site(?string $key = null)
  * @method static \STS\Docent\Page|null page(string $slug)
