@@ -1,14 +1,13 @@
 {{-- Markdown mail: keep every line flush left, or Markdown reads it as code.
-     The subject and message are Markdown, so visitor text there goes through
-     $text(), which escapes it for HTML and Markdown. The details table is one
-     raw HTML block, where Markdown is not parsed, so its text goes through
-     $html() instead, which escapes HTML and never emits a blank line; link
-     text is escaped with e() and may break after any slash. Styles
-     are inline because the host application's mail theme is unknown. --}}
+     The body is raw HTML blocks, where Markdown is not parsed, so visitor
+     text goes through $html(), which escapes HTML and turns line breaks into
+     <br> so a blank line cannot end a block. Link text is escaped with e()
+     and may break after any slash. The subject is left out: it is already
+     the email's subject line, and as a heading it read like the message's
+     first line. Styles are inline because the host application's mail theme
+     is unknown, and its paragraph color is often a muted gray. --}}
 <x-mail::message>
-# {{ $text($submission['subject'], true) }}
-
-{{ $text($submission['message']) }}
+<div style="color: #111827; font-size: 15px; line-height: 24px;">{{ $html($submission['message']) }}</div>
 
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="width: 100%; margin: 28px 0 24px; border-top: 1px solid #e5e7eb; border-collapse: collapse;">
 @foreach ($rows as $row)

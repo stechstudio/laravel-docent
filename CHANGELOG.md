@@ -13,7 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- The contact email opens with the reader's subject and message instead of a "New message from the … contact form" line. The details below sit in a compact table whose labels never wrap. A signed-in reader is marked "signed in" beside their name instead of in a separate "Signed-in account: User #2" row. Links show their host and path, and the browser reads like "Chrome 158 on macOS". The plain-text part keeps full URLs and the full browser string.
+- The contact email opens with the reader's message, as typed, in the body text color. It drops the "New message from the … contact form" line and the subject heading, which read like the message's first line; the subject is still the email's subject line. The details below sit in a compact table whose labels never wrap. A signed-in reader is marked "signed in" beside their name instead of in a separate "Signed-in account: User #2" row. Links show their host and path, and the browser reads like "Chrome 158 on macOS". The plain-text part keeps full URLs and the full browser string.
 - The `contact.mail_intro` language line is gone, and `contact.mail_signed_in` now reads "signed in". If you published Docent's language files, update both.
 
 ## [1.9.0] - 2026-12-06

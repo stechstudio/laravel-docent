@@ -26,6 +26,7 @@ it('renders visitor text without letting it become Markdown', function () {
         ->not->toContain('href="https://evil.test"')
         ->not->toContain('<script>')
         ->not->toContain('<h1>Not a heading')
+        ->toContain('# Not a heading')
         ->not->toContain('<code>')
         ->toContain('[click me](https://evil.test)')
         ->toContain('a|b')
@@ -46,7 +47,7 @@ it('opens with the visitor’s message and keeps the details short', function ()
         'name' => 'Ada Lovelace',
         'email' => 'ada@example.test',
         'subject' => 'Invoices are missing',
-        'message' => 'I cannot find last month’s invoice.',
+        'message' => "I cannot find last month’s invoice.\nThanks!",
         'fields' => [],
         'page' => ['slug' => 'guides/setup', 'url' => 'https://acme.test/docs/guides/setup?s=abc#billing'],
         'host_url' => 'https://app.acme.test/3e/lib/yXnY',
@@ -66,7 +67,9 @@ it('opens with the visitor’s message and keeps the details short', function ()
         ->toContain('· signed in</span>')
         ->toContain('href="https://acme.test/docs/guides/setup?s=abc#billing"')
         ->toContain('Chrome 158 on macOS')
-        ->and(strpos($html, 'Invoices are missing'))->toBeLessThan(strpos($html, 'last month’s invoice'))
+        // The subject is the email's own subject line, so the body opens with the message as typed.
+        ->not->toContain('Invoices are missing')
+        ->toContain('line-height: 24px;">I cannot find last month’s invoice.<br>Thanks!</div>')
         // Links show their host and path, and can break after each slash.
         ->and(strip_tags($html))
         ->toContain('acme.test/docs/guides/setup')
@@ -74,7 +77,8 @@ it('opens with the visitor’s message and keeps the details short', function ()
         ->not->toContain('https://')
         ->and($html)->toContain('acme.test/<wbr');
 
-    $mail->assertSeeInOrderInText(['Invoices are missing', 'I cannot find last month’s invoice.', 'From: Ada Lovelace <ada@example.test> (signed in)'], false)
+    $mail->assertSeeInOrderInText(['I cannot find last month’s invoice.', 'From: Ada Lovelace <ada@example.test> (signed in)'], false)
+        ->assertDontSeeInText('Invoices are missing', false)
         ->assertSeeInText('Sent from: https://acme.test/docs/guides/setup?s=abc#billing', false)
         ->assertSeeInText('Browser: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)', false)
         ->assertDontSeeInText('contact form', false);
